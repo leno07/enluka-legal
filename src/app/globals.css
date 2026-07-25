@@ -45,6 +45,21 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
+
+  /* Enluka LexSuite semantic colour utilities (Milestone 2A) */
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink-950);
+  --color-ink-800: var(--ink-800);
+  --color-line: var(--line);
+  --color-brand: var(--brand-500);
+  --color-brand-700: var(--brand-700);
+  --color-brass: var(--accent-500);
+  --color-danger: var(--danger-600);
+  --color-success: var(--success-600);
+  --color-warning: var(--warning-600);
+  --color-muted-ink: var(--muted-ink);
+  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
 }
 
 :root {
@@ -81,6 +96,31 @@
   --sidebar-accent-foreground: oklch(0.92 0.01 220);
   --sidebar-border: oklch(0.30 0.04 240);
   --sidebar-ring: oklch(0.55 0.18 250);
+
+  /* ── Enluka LexSuite design tokens (Milestone 2A) ──
+     Editorial precision meets modern legal operations. Source of truth for the
+     new (flag-gated) UI; the existing UI keeps the shadcn tokens above. */
+  --ink-950: #0a1720;
+  --ink-800: #20313d;
+  --paper: #fbfaf7;
+  --surface: #ffffff;
+  --line: #dce2e5;
+  --brand-700: #006b68;
+  --brand-500: #0b8d86;
+  --accent-500: #c38b2d;
+  --danger-600: #b4232c;
+  --success-600: #197a52;
+  --warning-600: #a86a12;
+  --muted-ink: #55646d;
+  --shadow-soft: 0 12px 40px rgba(10, 23, 32, 0.08);
+  --radius-card: 18px;
+  --radius-control: 10px;
+  --space-page: clamp(20px, 3vw, 48px);
+  /* Semantic aliases */
+  --nav-bg: var(--ink-950);
+  --elevated: var(--surface);
+  --disabled: #9aa7ad;
+  --focus-ring: var(--brand-500);
 }
 
 .dark {
