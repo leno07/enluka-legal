@@ -54,6 +54,8 @@ export default defineConfig({
         ...baseEnv,
         FEATURE_NEW_APP_SHELL: "on",
         FEATURE_MATTER_PULSE: "on",
+        FEATURE_WORK_QUEUE_V2: "on",
+        FEATURE_MATTER_COMMAND_CENTRE: "on",
       },
     },
   ],

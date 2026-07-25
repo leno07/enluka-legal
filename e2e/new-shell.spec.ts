@@ -57,3 +57,16 @@ test("a protected route still redirects an unauthenticated user to sign-in", asy
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
 });
+
+test("the Work Queue route requires authentication (flags on)", async ({ page }) => {
+  const res = await page.goto("/work");
+  expect(res!.status()).toBeLessThan(400);
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByText("Application error")).toHaveCount(0);
+});
+
+test("a matter route requires authentication (Command Centre flag on)", async ({ page }) => {
+  await page.goto("/matters/some-matter-id");
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByText("Application error")).toHaveCount(0);
+});
