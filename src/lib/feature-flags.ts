@@ -1,0 +1,173 @@
+import type { Role } from "@prisma/client";
+
+/**
+ * Server-side feature-flag service (Milestone 1B, Part A).
+ *
+ * SECURITY: feature flags gate *product capabilities*, never security. They must
+ * NEVER be used to weaken authentication, authorisation or tenant isolation —
+ * tenant scoping and RBAC are always enforced regardless of any flag.
+ *
+ * Resolution order for a flag: registered providers (e.g. a future per-firm
+ * database provider) → environment variable → registry default. New product
+ * capabilities always default to OFF. Unknown flags fail safe (return false).
+ */
+
+export type FeatureFlagKey =
+  | "new_app_shell"
+  | "matter_pulse"
+  | "async_bundle"
+  | "deadline_intelligence"
+  | "mobile_api_v1"
+  | "relationship_studio"
+  | "private_matter_ai";
+
+export interface FeatureFlagContext {
+  firmId?: string;
+  userId?: string;
+  role?: Role | string;
+}
+
+interface FlagDefinition {
+  key: FeatureFlagKey;
+  description: string;
+  /** Environment variable read for this flag. */
+  envVar: string;
+  /** New capabilities are OFF until explicitly enabled. */
+  defaultEnabled: boolean;
+  /**
+   * Whether this flag may be exposed to the client through the allow-listed
+   * safe representation. Server-only capabilities (async work, mobile API, AI)
+   * are NOT client-safe.
+   */
+  clientSafe: boolean;
+}
+
+const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
+  new_app_shell: {
+    key: "new_app_shell",
+    description: "Render the new application shell / navigation.",
+    envVar: "FEATURE_NEW_APP_SHELL",
+    defaultEnabled: false,
+    clientSafe: true,
+  },
+  matter_pulse: {
+    key: "matter_pulse",
+    description: "Show the Matter Pulse rail on the matter workspace.",
+    envVar: "FEATURE_MATTER_PULSE",
+    defaultEnabled: false,
+    clientSafe: true,
+  },
+  async_bundle: {
+    key: "async_bundle",
+    description: "Route bundle generation through the async worker pipeline.",
+    envVar: "FEATURE_ASYNC_BUNDLE",
+    defaultEnabled: false,
+    clientSafe: false,
+  },
+  deadline_intelligence: {
+    key: "deadline_intelligence",
+    description: "Enable the deadline scan / escalation scheduler.",
+    envVar: "FEATURE_DEADLINE_INTELLIGENCE",
+    defaultEnabled: false,
+    clientSafe: false,
+  },
+  mobile_api_v1: {
+    key: "mobile_api_v1",
+    description: "Expose the versioned mobile API surface.",
+    envVar: "FEATURE_MOBILE_API_V1",
+    defaultEnabled: false,
+    clientSafe: false,
+  },
+  relationship_studio: {
+    key: "relationship_studio",
+    description: "Enable the relationship / loyalty studio capability.",
+    envVar: "FEATURE_RELATIONSHIP_STUDIO",
+    defaultEnabled: false,
+    clientSafe: false,
+  },
+  private_matter_ai: {
+    key: "private_matter_ai",
+    description: "Enable permission-filtered private matter AI features.",
+    envVar: "FEATURE_PRIVATE_MATTER_AI",
+    defaultEnabled: false,
+    clientSafe: false,
+  },
+};
+
+/**
+ * A provider can resolve a flag to a definite boolean, or return `undefined` to
+ * defer to the next resolver. A future per-firm database provider implements
+ * this interface and is registered without changing any caller.
+ */
+export interface FeatureFlagProvider {
+  name: string;
+  resolve(flag: FeatureFlagKey, context?: FeatureFlagContext): boolean | undefined;
+}
+
+const providers: FeatureFlagProvider[] = [];
+
+/** Register a higher-priority resolver (consulted before env/default). */
+export function registerFeatureFlagProvider(provider: FeatureFlagProvider): void {
+  providers.push(provider);
+}
+
+/** Test-only: clear registered providers so cases start from env/default. */
+export function __resetFeatureFlagProviders(): void {
+  providers.length = 0;
+}
+
+/** Truthy environment values, recognised case-insensitively after trimming. */
+const TRUTHY = new Set(["true", "1", "yes", "on"]);
+
+/** Parse an environment value explicitly; anything unrecognised is false. */
+export function parseBooleanEnv(value: string | undefined | null): boolean {
+  if (value == null) return false;
+  return TRUTHY.has(value.trim().toLowerCase());
+}
+
+function isKnownFlag(flag: string): flag is FeatureFlagKey {
+  return Object.prototype.hasOwnProperty.call(FLAG_REGISTRY, flag);
+}
+
+/**
+ * Evaluate a feature flag server-side. Unknown flags return false (fail safe).
+ */
+export function isFeatureEnabled(
+  flag: FeatureFlagKey,
+  context?: FeatureFlagContext,
+): boolean {
+  if (!isKnownFlag(flag)) return false;
+
+  for (const provider of providers) {
+    const resolved = provider.resolve(flag, context);
+    if (typeof resolved === "boolean") return resolved;
+  }
+
+  const def = FLAG_REGISTRY[flag];
+  const envValue = process.env[def.envVar];
+  if (envValue !== undefined) return parseBooleanEnv(envValue);
+
+  return def.defaultEnabled;
+}
+
+/** All registered flag keys (does not expose env values or configuration). */
+export function listFeatureFlagKeys(): FeatureFlagKey[] {
+  return Object.keys(FLAG_REGISTRY) as FeatureFlagKey[];
+}
+
+/**
+ * Allow-listed, client-safe representation: only flags marked `clientSafe`, as a
+ * plain `{ key: boolean }` map. Never exposes environment variable names,
+ * secrets, descriptions or internal configuration.
+ */
+export function getClientSafeFlags(
+  context?: FeatureFlagContext,
+): Record<string, boolean> {
+  const result: Record<string, boolean> = {};
+  for (const def of Object.values(FLAG_REGISTRY)) {
+    if (def.clientSafe) {
+      result[def.key] = isFeatureEnabled(def.key, context);
+    }
+  }
+  return result;
+}

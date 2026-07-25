@@ -1,0 +1,130 @@
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import {
+  isFeatureEnabled,
+  getClientSafeFlags,
+  listFeatureFlagKeys,
+  parseBooleanEnv,
+  registerFeatureFlagProvider,
+  __resetFeatureFlagProviders,
+  type FeatureFlagKey,
+} from "@/lib/feature-flags";
+
+// Environment variables backing the flags we manipulate. Snapshot + restore so
+// no test leaks state into another (or into the wider runner).
+const ENV_KEYS = [
+  "FEATURE_NEW_APP_SHELL",
+  "FEATURE_MATTER_PULSE",
+  "FEATURE_ASYNC_BUNDLE",
+  "FEATURE_DEADLINE_INTELLIGENCE",
+  "FEATURE_MOBILE_API_V1",
+  "FEATURE_RELATIONSHIP_STUDIO",
+  "FEATURE_PRIVATE_MATTER_AI",
+];
+
+let saved: Record<string, string | undefined>;
+
+beforeEach(() => {
+  saved = {};
+  for (const k of ENV_KEYS) {
+    saved[k] = process.env[k];
+    delete process.env[k];
+  }
+  __resetFeatureFlagProviders();
+});
+
+afterEach(() => {
+  for (const k of ENV_KEYS) {
+    if (saved[k] === undefined) delete process.env[k];
+    else process.env[k] = saved[k];
+  }
+  __resetFeatureFlagProviders();
+});
+
+describe("parseBooleanEnv", () => {
+  it("recognises true/1/yes/on (case-insensitive, trimmed)", () => {
+    for (const v of ["true", "TRUE", "1", "yes", "on", " On ", "\tYES\n"]) {
+      expect(parseBooleanEnv(v)).toBe(true);
+    }
+  });
+
+  it("treats everything else as false", () => {
+    for (const v of ["false", "0", "no", "off", "", "enabled", "2", "maybe"]) {
+      expect(parseBooleanEnv(v)).toBe(false);
+    }
+    expect(parseBooleanEnv(undefined)).toBe(false);
+    expect(parseBooleanEnv(null)).toBe(false);
+  });
+});
+
+describe("isFeatureEnabled — env parsing", () => {
+  it("returns true only for recognised truthy env values", () => {
+    process.env.FEATURE_NEW_APP_SHELL = "on";
+    expect(isFeatureEnabled("new_app_shell")).toBe(true);
+    process.env.FEATURE_NEW_APP_SHELL = "false";
+    expect(isFeatureEnabled("new_app_shell")).toBe(false);
+    process.env.FEATURE_NEW_APP_SHELL = "banana";
+    expect(isFeatureEnabled("new_app_shell")).toBe(false);
+  });
+
+  it("defaults to disabled when the env var is missing", () => {
+    expect(process.env.FEATURE_ASYNC_BUNDLE).toBeUndefined();
+    expect(isFeatureEnabled("async_bundle")).toBe(false);
+  });
+});
+
+describe("isFeatureEnabled — safety", () => {
+  it("defaults every new capability to OFF with no env set", () => {
+    for (const key of listFeatureFlagKeys()) {
+      expect(isFeatureEnabled(key)).toBe(false);
+    }
+  });
+
+  it("fails safe for an unknown flag", () => {
+    expect(isFeatureEnabled("no_such_flag" as FeatureFlagKey)).toBe(false);
+    expect(isFeatureEnabled("" as FeatureFlagKey)).toBe(false);
+  });
+});
+
+describe("feature-flag providers (future per-firm DB)", () => {
+  it("a registered provider takes precedence over env and default", () => {
+    process.env.FEATURE_ASYNC_BUNDLE = "off"; // env says off
+    registerFeatureFlagProvider({
+      name: "test-firm-provider",
+      resolve: (flag) => (flag === "async_bundle" ? true : undefined),
+    });
+    expect(isFeatureEnabled("async_bundle", { firmId: "firm-a" })).toBe(true);
+  });
+
+  it("falls through to env/default when the provider returns undefined", () => {
+    registerFeatureFlagProvider({ name: "noop", resolve: () => undefined });
+    process.env.FEATURE_MATTER_PULSE = "yes";
+    expect(isFeatureEnabled("matter_pulse")).toBe(true);
+    expect(isFeatureEnabled("async_bundle")).toBe(false);
+  });
+});
+
+describe("getClientSafeFlags — no leakage", () => {
+  it("exposes only allow-listed client-safe flags as booleans", () => {
+    process.env.FEATURE_NEW_APP_SHELL = "true";
+    process.env.FEATURE_ASYNC_BUNDLE = "true"; // server-only, must not appear
+    const safe = getClientSafeFlags();
+    expect(safe.new_app_shell).toBe(true);
+    expect(safe.matter_pulse).toBe(false);
+    // Server-only capabilities are never in the client-safe representation.
+    expect("async_bundle" in safe).toBe(false);
+    expect("mobile_api_v1" in safe).toBe(false);
+    expect("private_matter_ai" in safe).toBe(false);
+  });
+
+  it("returns only boolean values and never env var names or secrets", () => {
+    process.env.FEATURE_NEW_APP_SHELL = "true";
+    const safe = getClientSafeFlags();
+    for (const [key, value] of Object.entries(safe)) {
+      expect(typeof value).toBe("boolean");
+      expect(key.startsWith("FEATURE_")).toBe(false);
+    }
+    const serialised = JSON.stringify(safe);
+    expect(serialised).not.toContain("FEATURE_");
+    expect(serialised).not.toContain("envVar");
+  });
+});

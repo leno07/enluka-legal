@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
 import { generateDownloadUrl } from "@/lib/storage";
+import { createTenantContext } from "@/lib/tenant-context";
+import { TenantRepository } from "@/lib/tenant-repository";
 
 export async function GET(
   req: NextRequest,
@@ -53,7 +55,13 @@ export async function DELETE(
     return NextResponse.json({ error: "Document not found" }, { status: 404 });
   }
 
-  await prisma.document.delete({ where: { id: documentId } });
+  // Firm-scoped delete: the mutation itself matches id + authenticated firmId
+  // (via matter.firmId), so it no longer relies solely on the find-check above.
+  const repo = new TenantRepository(createTenantContext(user));
+  const { count } = await repo.documents.deleteById(documentId);
+  if (count === 0) {
+    return NextResponse.json({ error: "Document not found" }, { status: 404 });
+  }
 
   return NextResponse.json({ success: true });
 }
