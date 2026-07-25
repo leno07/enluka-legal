@@ -1,0 +1,14 @@
+{
+  "recommendedDependencies": {
+    "@aws-sdk/client-s3": "latest",
+    "@aws-sdk/s3-request-presigner": "latest",
+    "@opentelemetry/api": "latest",
+    "@tanstack/react-query": "latest",
+    "bullmq": "latest",
+    "date-fns": "latest",
+    "date-fns-tz": "latest",
+    "libphonenumber-js": "latest",
+    "nanoid": "latest",
+    "zod": "latest"
+  }
+}
