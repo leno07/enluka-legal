@@ -34,7 +34,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "/dashboard", icon: CircleGauge, description: "Today's priorities", status: "live" },
-  { label: "Work Queue", href: "/work", icon: ClipboardList, description: "Actions awaiting you", status: "planned" },
+  { label: "Work Queue", href: "/work", icon: ClipboardList, description: "Actions awaiting you", status: "live" },
   { label: "Matters", href: "/matters", icon: BriefcaseBusiness, description: "Matter workspaces", status: "live" },
   { label: "Clients", href: "/clients", icon: Users, description: "People and organisations", status: "planned" },
   { label: "Documents", href: "/documents", icon: FileText, description: "Files and bundles", status: "planned" },

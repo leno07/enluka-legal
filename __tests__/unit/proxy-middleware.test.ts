@@ -42,7 +42,7 @@ describe("middleware — protected routes", () => {
   it("does NOT expose a protected route's content: it never passes through unauthenticated", () => {
     // A pass-through (NextResponse.next) would let the page render. Assert we
     // got a redirect instead for every protected prefix.
-    for (const path of ["/dashboard", "/matters", "/calendar", "/notifications", "/admin"]) {
+    for (const path of ["/dashboard", "/work", "/matters", "/calendar", "/notifications", "/admin"]) {
       expect(isRedirect(middleware(fakeReq(path, false)))).toBe(true);
     }
   });

@@ -15,6 +15,8 @@ import type { Role } from "@prisma/client";
 export type FeatureFlagKey =
   | "new_app_shell"
   | "matter_pulse"
+  | "work_queue_v2"
+  | "matter_command_centre"
   | "async_bundle"
   | "deadline_intelligence"
   | "mobile_api_v1"
@@ -54,6 +56,20 @@ const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
     key: "matter_pulse",
     description: "Show the Matter Pulse rail on the matter workspace.",
     envVar: "FEATURE_MATTER_PULSE",
+    defaultEnabled: false,
+    clientSafe: true,
+  },
+  work_queue_v2: {
+    key: "work_queue_v2",
+    description: "Show the redesigned role-aware Work Queue at /work.",
+    envVar: "FEATURE_WORK_QUEUE_V2",
+    defaultEnabled: false,
+    clientSafe: true,
+  },
+  matter_command_centre: {
+    key: "matter_command_centre",
+    description: "Show the redesigned Matter Command Centre on the matter page.",
+    envVar: "FEATURE_MATTER_COMMAND_CENTRE",
     defaultEnabled: false,
     clientSafe: true,
   },

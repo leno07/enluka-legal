@@ -14,6 +14,8 @@ import {
 const ENV_KEYS = [
   "FEATURE_NEW_APP_SHELL",
   "FEATURE_MATTER_PULSE",
+  "FEATURE_WORK_QUEUE_V2",
+  "FEATURE_MATTER_COMMAND_CENTRE",
   "FEATURE_ASYNC_BUNDLE",
   "FEATURE_DEADLINE_INTELLIGENCE",
   "FEATURE_MOBILE_API_V1",
@@ -82,6 +84,21 @@ describe("isFeatureEnabled — safety", () => {
   it("fails safe for an unknown flag", () => {
     expect(isFeatureEnabled("no_such_flag" as FeatureFlagKey)).toBe(false);
     expect(isFeatureEnabled("" as FeatureFlagKey)).toBe(false);
+  });
+
+  it("defaults the new 2B flags OFF and parses their env values", () => {
+    expect(isFeatureEnabled("work_queue_v2")).toBe(false);
+    expect(isFeatureEnabled("matter_command_centre")).toBe(false);
+    process.env.FEATURE_WORK_QUEUE_V2 = "on";
+    process.env.FEATURE_MATTER_COMMAND_CENTRE = "1";
+    expect(isFeatureEnabled("work_queue_v2")).toBe(true);
+    expect(isFeatureEnabled("matter_command_centre")).toBe(true);
+  });
+
+  it("keeps the 2B flags independently controllable", () => {
+    process.env.FEATURE_WORK_QUEUE_V2 = "on";
+    expect(isFeatureEnabled("work_queue_v2")).toBe(true);
+    expect(isFeatureEnabled("matter_command_centre")).toBe(false);
   });
 });
 
