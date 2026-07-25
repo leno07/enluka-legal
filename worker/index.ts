@@ -1,5 +1,11 @@
 import "dotenv/config";
 import { Worker } from "bullmq";
+import { prisma } from "@/lib/prisma";
+import {
+  dispatchOutboxBatch,
+  type DispatchQueue,
+} from "@/lib/outbox-dispatcher";
+import { getBundleQueue } from "@/lib/queue";
 
 const redisUrl = new URL(process.env.REDIS_URL || "redis://localhost:6379");
 const connection = {
@@ -55,5 +61,42 @@ new Worker(
   { connection, concurrency: 1 }
 );
 
+// Outbox dispatcher polling loop (Milestone 1C). Hosted inside the existing
+// worker process — no separate scheduler service, no microservice. It queries
+// unpublished, queue-publishable outbox events and enqueues them to BullMQ.
+const bundleQueue = getBundleQueue();
+const dispatchQueues: Record<string, DispatchQueue | null> = {
+  "bundle-generation": (bundleQueue as unknown as DispatchQueue) ?? null,
+};
+
+const DISPATCH_INTERVAL_MS = Number(
+  process.env.OUTBOX_DISPATCH_INTERVAL_MS || 2000
+);
+
+async function runDispatcher() {
+  try {
+    await dispatchOutboxBatch({
+      db: prisma,
+      resolveQueue: (name) => dispatchQueues[name] ?? null,
+    });
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        component: "outbox-dispatcher",
+        level: "error",
+        msg: "dispatch_loop_error",
+        error: err instanceof Error ? err.message : "unknown",
+      })
+    );
+  }
+}
+
+setInterval(runDispatcher, DISPATCH_INTERVAL_MS);
+
 console.log("LexSuite workers started successfully");
-console.log("Listening on queues: parse-order, notifications, bundle-generation, deadline-check");
+console.log(
+  "Listening on queues: parse-order, notifications, bundle-generation, deadline-check"
+);
+console.log(
+  `Outbox dispatcher polling every ${DISPATCH_INTERVAL_MS}ms`
+);
