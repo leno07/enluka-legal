@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useAuth } from "@/providers/auth-provider";
+import { useFeatureFlag } from "@/providers/feature-flags-provider";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { AppShell } from "@/components/lexsuite/app-shell";
 import { Loader2 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 
@@ -13,6 +15,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { user, isLoading } = useAuth();
+  const newShell = useFeatureFlag("new_app_shell");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   if (isLoading) {
@@ -25,6 +28,11 @@ export default function DashboardLayout({
 
   if (!user) {
     return null;
+  }
+
+  // New flagged shell (role-aware, responsive). OFF keeps the existing shell.
+  if (newShell) {
+    return <AppShell>{children}</AppShell>;
   }
 
   return (

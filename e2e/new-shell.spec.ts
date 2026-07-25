@@ -1,0 +1,59 @@
+import { test, expect } from "@playwright/test";
+
+// Runs against the flag-ON server (new_app_shell + matter_pulse). Verifies the
+// new landing, sign-in and protected-route behaviour, plus basic accessibility
+// and mobile responsiveness. No pixel-perfect screenshot assertions.
+
+test("landing page renders the new hero and CTAs without error", async ({ page }) => {
+  const res = await page.goto("/");
+  expect(res, "no response for /").not.toBeNull();
+  expect(res!.status()).toBeLessThan(400);
+  await expect(
+    page.getByRole("heading", { name: /run every matter with clarity/i }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /request a demonstration/i })).toBeVisible();
+  await expect(page.getByText("Application error")).toHaveCount(0);
+});
+
+test("new sign-in screen renders labelled fields and a show/hide control", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByLabel("Work email")).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show password" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+});
+
+test("sign-in has no horizontal overflow at a 390px mobile width", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/login");
+  await expect(page.getByLabel("Work email")).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+  expect(overflow).toBe(false);
+});
+
+test("landing has no horizontal overflow at a 375px mobile width", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+  expect(overflow).toBe(false);
+});
+
+test("sign-in is keyboard reachable", async ({ page }) => {
+  await page.goto("/login");
+  const email = page.getByLabel("Work email");
+  await email.focus();
+  await expect(email).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
+});
+
+test("a protected route still redirects an unauthenticated user to sign-in", async ({ page }) => {
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+});

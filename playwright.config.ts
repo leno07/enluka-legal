@@ -1,10 +1,20 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Milestone 1A smoke suite. Runs the already-built production app on a dedicated
-// port and checks only stable, high-value flows. The dummy env values let
-// `next start` boot for the static/redirect smoke paths, which do not touch the
-// database; they are never used against a real environment.
-const PORT = Number(process.env.E2E_PORT ?? 3100);
+// Milestone 1A/2A smoke suite. Two production servers on dedicated ports let us
+// test both flag states without changing the existing (flag-OFF) assertions:
+//   - PORT_OFF: new_app_shell OFF  -> existing shell / redirect behaviour
+//   - PORT_ON:  new_app_shell ON   -> new LexSuite landing, sign-in and shell
+// Dummy env values let `next start` boot for static/redirect smoke paths, which
+// do not touch the database; they are never used against a real environment.
+const PORT_OFF = Number(process.env.E2E_PORT ?? 3100);
+const PORT_ON = PORT_OFF + 1;
+
+const baseEnv = {
+  DATABASE_URL:
+    process.env.DATABASE_URL ??
+    "postgresql://placeholder:placeholder@localhost:5432/placeholder",
+  JWT_SECRET: process.env.JWT_SECRET ?? "e2e-smoke-secret-not-for-production",
+};
 
 export default defineConfig({
   testDir: "./e2e",
@@ -14,23 +24,37 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [["list"]],
-  use: {
-    baseURL: `http://localhost:${PORT}`,
-    trace: "on-first-retry",
-  },
+  use: { trace: "on-first-retry" },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-  ],
-  webServer: {
-    command: `npm run start -- -p ${PORT}`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    env: {
-      DATABASE_URL:
-        process.env.DATABASE_URL ??
-        "postgresql://placeholder:placeholder@localhost:5432/placeholder",
-      JWT_SECRET: process.env.JWT_SECRET ?? "e2e-smoke-secret-not-for-production",
+    {
+      name: "chromium",
+      testIgnore: /new-shell\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PORT_OFF}` },
     },
-  },
+    {
+      name: "new-shell",
+      testMatch: /new-shell\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PORT_ON}` },
+    },
+  ],
+  webServer: [
+    {
+      command: `npm run start -- -p ${PORT_OFF}`,
+      url: `http://localhost:${PORT_OFF}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: baseEnv,
+    },
+    {
+      command: `npm run start -- -p ${PORT_ON}`,
+      url: `http://localhost:${PORT_ON}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        ...baseEnv,
+        FEATURE_NEW_APP_SHELL: "on",
+        FEATURE_MATTER_PULSE: "on",
+      },
+    },
+  ],
 });
