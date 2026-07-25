@@ -53,9 +53,15 @@ export async function PATCH(
       data.breachedAt = new Date();
     }
 
-    const keyDate = await prisma.keyDate.update({
-      where: { id: keyDateId },
-      data,
+    // Firm-scoped mutation via parent matter.firmId (not a bare id).
+    const repo = new TenantRepository(createTenantContext(user));
+    const { count } = await repo.keyDates.updateById(keyDateId, data);
+    if (count !== 1) {
+      return NextResponse.json({ error: "Key date not found" }, { status: 404 });
+    }
+
+    const keyDate = await prisma.keyDate.findFirst({
+      where: { id: keyDateId, matter: { firmId: user.firmId } },
       include: {
         keyDateOwner: {
           select: { id: true, firstName: true, lastName: true, email: true, role: true },

@@ -100,10 +100,74 @@ export class TenantRepository {
       return this.db.keyDate.create({ data });
     },
 
+    /** Firm-scoped update; returns the affected-row count (0 => not owned). */
+    updateById: (
+      id: string,
+      data: Omit<Prisma.KeyDateUncheckedUpdateInput, "matterId">,
+    ) =>
+      this.db.keyDate.updateMany({
+        where: { id, matter: { firmId: this.firmId } },
+        data,
+      }),
+
     /** Firm-scoped delete; returns the affected-row count (0 => not owned). */
     deleteById: (id: string) =>
       this.db.keyDate.deleteMany({
         where: { id, matter: { firmId: this.firmId } },
+      }),
+  };
+
+  // ---- Direction: scoped through parent Matter ----------------------------
+
+  readonly directions = {
+    findById: (id: string) =>
+      this.db.direction.findFirst({
+        where: { id, matter: { firmId: this.firmId } },
+      }),
+
+    /** Firm-scoped update; returns the affected-row count (0 => not owned). */
+    updateById: (
+      id: string,
+      data: Omit<Prisma.DirectionUncheckedUpdateInput, "matterId">,
+    ) =>
+      this.db.direction.updateMany({
+        where: { id, matter: { firmId: this.firmId } },
+        data,
+      }),
+  };
+
+  // ---- Bundle: scoped through parent Matter (used by the async slice) ------
+
+  readonly bundles = {
+    findById: (id: string) =>
+      this.db.bundle.findFirst({
+        where: { id, matter: { firmId: this.firmId } },
+      }),
+
+    /** Firm-scoped update; returns the affected-row count (0 => not owned). */
+    updateById: (
+      id: string,
+      data: Omit<Prisma.BundleUncheckedUpdateInput, "matterId">,
+    ) =>
+      this.db.bundle.updateMany({
+        where: { id, matter: { firmId: this.firmId } },
+        data,
+      }),
+  };
+
+  // ---- Notification: scoped by owning user (no firm_id column) -------------
+
+  readonly notifications = {
+    findById: (id: string) =>
+      this.db.notification.findFirst({
+        where: { id, userId: this.ctx.userId },
+      }),
+
+    /** User-scoped update; returns the affected-row count (0 => not owned). */
+    updateById: (id: string, data: Prisma.NotificationUncheckedUpdateInput) =>
+      this.db.notification.updateMany({
+        where: { id, userId: this.ctx.userId },
+        data,
       }),
   };
 

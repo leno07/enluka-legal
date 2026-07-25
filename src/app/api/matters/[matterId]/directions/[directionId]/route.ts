@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
 import { auditLog } from "@/lib/audit";
+import { createTenantContext } from "@/lib/tenant-context";
+import { TenantRepository } from "@/lib/tenant-repository";
 import { z } from "zod";
 
 const updateDirectionSchema = z.object({
@@ -44,9 +46,15 @@ export async function PATCH(
       updateData.dueDate = validated.dueDate ? new Date(validated.dueDate) : null;
     }
 
-    const updated = await prisma.direction.update({
-      where: { id: directionId },
-      data: updateData,
+    // Firm-scoped mutation via parent matter.firmId (not a bare id).
+    const repo = new TenantRepository(createTenantContext(user));
+    const { count } = await repo.directions.updateById(directionId, updateData);
+    if (count !== 1) {
+      return NextResponse.json({ error: "Direction not found" }, { status: 404 });
+    }
+
+    const updated = await prisma.direction.findFirst({
+      where: { id: directionId, matter: { firmId: user.firmId } },
     });
 
     await auditLog({

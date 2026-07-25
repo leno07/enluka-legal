@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, requireRole } from "@/lib/auth-middleware";
 import { updateMatterSchema } from "@/lib/validators/matter";
 import { auditLog } from "@/lib/audit";
+import { createTenantContext } from "@/lib/tenant-context";
+import { TenantRepository } from "@/lib/tenant-repository";
 
 async function getMatterForUser(matterId: string, firmId: string, userId: string) {
   return prisma.matter.findFirst({
@@ -71,9 +73,16 @@ export async function PATCH(
       return NextResponse.json({ error: "Matter not found" }, { status: 404 });
     }
 
-    const matter = await prisma.matter.update({
-      where: { id: matterId },
-      data: validated,
+    // Firm-scoped mutation (matches id + authenticated firmId), preserving the
+    // owner/assignee authorisation enforced by getMatterForUser above.
+    const repo = new TenantRepository(createTenantContext(user));
+    const { count } = await repo.matters.updateById(matterId, validated);
+    if (count !== 1) {
+      return NextResponse.json({ error: "Matter not found" }, { status: 404 });
+    }
+
+    const matter = await prisma.matter.findFirst({
+      where: { id: matterId, firmId: user.firmId },
       include: {
         owner: {
           select: { id: true, firstName: true, lastName: true },
@@ -125,10 +134,13 @@ export async function DELETE(
     return NextResponse.json({ error: "Matter not found" }, { status: 404 });
   }
 
-  await prisma.matter.update({
-    where: { id: matterId },
-    data: { status: "ARCHIVED" },
+  const repo = new TenantRepository(createTenantContext(user));
+  const { count } = await repo.matters.updateById(matterId, {
+    status: "ARCHIVED",
   });
+  if (count !== 1) {
+    return NextResponse.json({ error: "Matter not found" }, { status: 404 });
+  }
 
   await auditLog({
     firmId: user.firmId,
