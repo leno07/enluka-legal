@@ -57,6 +57,7 @@ export default defineConfig({
         FEATURE_WORK_QUEUE_V2: "on",
         FEATURE_MATTER_COMMAND_CENTRE: "on",
         FEATURE_CLIENT_360: "on",
+        FEATURE_DOCUMENT_WORKSPACE_V2: "on",
       },
     },
   ],

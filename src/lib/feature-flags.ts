@@ -18,6 +18,7 @@ export type FeatureFlagKey =
   | "work_queue_v2"
   | "matter_command_centre"
   | "client_360"
+  | "document_workspace_v2"
   | "async_bundle"
   | "deadline_intelligence"
   | "mobile_api_v1"
@@ -78,6 +79,13 @@ const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
     key: "client_360",
     description: "Show the Clients list and Client 360 experience.",
     envVar: "FEATURE_CLIENT_360",
+    defaultEnabled: false,
+    clientSafe: true,
+  },
+  document_workspace_v2: {
+    key: "document_workspace_v2",
+    description: "Show the central Document Workspace at /documents.",
+    envVar: "FEATURE_DOCUMENT_WORKSPACE_V2",
     defaultEnabled: false,
     clientSafe: true,
   },

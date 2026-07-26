@@ -83,3 +83,16 @@ test("a Client 360 route requires authentication", async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByText("Application error")).toHaveCount(0);
 });
+
+test("the Document Workspace requires authentication (flag on)", async ({ page }) => {
+  const res = await page.goto("/documents");
+  expect(res!.status()).toBeLessThan(400);
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByText("Application error")).toHaveCount(0);
+});
+
+test("a document detail route requires authentication", async ({ page }) => {
+  await page.goto("/documents/some-document-id");
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByText("Application error")).toHaveCount(0);
+});

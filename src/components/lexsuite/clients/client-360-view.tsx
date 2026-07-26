@@ -78,6 +78,13 @@ export function Client360View({
               {model.matterSummary.requiringAttention} requiring attention
             </StatusBadge>
           ) : null}
+          <span>
+            {model.matterSummary.documentCount} document
+            {model.matterSummary.documentCount === 1 ? "" : "s"}
+          </span>
+          <Link href="/documents" className="text-brand-700 hover:underline">
+            Open Document Workspace
+          </Link>
         </div>
       </div>
 

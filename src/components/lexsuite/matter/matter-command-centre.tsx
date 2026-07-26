@@ -76,10 +76,12 @@ export function MatterCommandCentre({
   model,
   showPulse,
   client360Enabled,
+  documentWorkspaceEnabled,
 }: {
   model: MatterCommandCentreViewModel;
   showPulse: boolean;
   client360Enabled?: boolean;
+  documentWorkspaceEnabled?: boolean;
 }) {
   const h = model.header;
   return (
@@ -185,7 +187,13 @@ export function MatterCommandCentre({
               <div className="space-y-2 text-sm">
                 {model.documents.slice(0, 5).map((d) => (
                   <div key={d.id} className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 break-all text-ink">{d.fileName}</span>
+                    {documentWorkspaceEnabled ? (
+                      <Link href={`/documents/${d.id}`} className="min-w-0 break-all text-ink hover:underline">
+                        {d.fileName}
+                      </Link>
+                    ) : (
+                      <span className="min-w-0 break-all text-ink">{d.fileName}</span>
+                    )}
                     <span className="shrink-0 text-xs text-muted-ink">{d.category}</span>
                   </div>
                 ))}
@@ -199,6 +207,14 @@ export function MatterCommandCentre({
                 ))}
               </div>
             )}
+            {documentWorkspaceEnabled ? (
+              <Link
+                href={`/documents?matterId=${h.id}`}
+                className="mt-3 inline-block text-sm text-brand-700 hover:underline"
+              >
+                View all in Document Workspace
+              </Link>
+            ) : null}
           </Section>
 
           <Section icon={MessageSquare} title="Communications">

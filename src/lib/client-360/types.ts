@@ -63,6 +63,8 @@ export interface Client360ViewModel {
     active: number;
     archived: number;
     requiringAttention: number;
+    /** Documents across the client's matters (count only — no per-matter list). */
+    documentCount: number;
   };
   matters: Client360Matter[];
   recentActivity: Client360Activity[];

@@ -114,4 +114,20 @@ describe("MatterCommandCentre", () => {
     render(<MatterCommandCentre model={makeModel()} showPulse client360Enabled />);
     expect(screen.getByText("Client not linked")).toBeTruthy();
   });
+
+  it("links documents to the workspace when document_workspace_v2 is enabled", () => {
+    render(
+      <MatterCommandCentre
+        model={makeModel({
+          documents: [{ id: "doc1", fileName: "witness.pdf", category: "WITNESS_STATEMENT" }],
+        })}
+        showPulse
+        documentWorkspaceEnabled
+      />,
+    );
+    expect(screen.getByRole("link", { name: "witness.pdf" }).getAttribute("href")).toBe("/documents/doc1");
+    expect(screen.getByRole("link", { name: "View all in Document Workspace" }).getAttribute("href")).toBe(
+      "/documents?matterId=m1",
+    );
+  });
 });

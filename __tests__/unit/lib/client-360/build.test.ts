@@ -41,7 +41,7 @@ function makeDb(contact: any, over: { matters?: any[] } = {}) {
     bundle: { findMany: () => Promise.resolve([]) },
     keyDate: { findMany: () => Promise.resolve([]) },
     direction: { findMany: () => Promise.resolve([]) },
-    document: { findMany: () => Promise.resolve([]) },
+    document: { findMany: () => Promise.resolve([]), count: () => Promise.resolve(0) },
   } as unknown as PrismaClient;
   return { db, calls };
 }
