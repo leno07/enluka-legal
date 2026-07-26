@@ -5,6 +5,14 @@ import { generateDownloadUrl } from "@/lib/storage";
 import { isDocumentSecureSharingEnabled } from "@/lib/feature-flags";
 import { safeContentDisposition } from "@/lib/document-workspace/security";
 import { resolvePublicShare } from "@/lib/document-lifecycle/sharing";
+import { hashShareToken } from "@/lib/document-lifecycle/keys";
+import {
+  checkRateLimit,
+  deriveShareRateKey,
+  clientSignalFromHeaders,
+  getDefaultRateLimitStore,
+  SHARE_RATE_LIMIT,
+} from "@/lib/security/rate-limit";
 
 /**
  * GET /api/share/document/[token] — PUBLIC bearer-link resolution.
@@ -27,6 +35,15 @@ export async function GET(
   }
   const { token } = await params;
   try {
+    // Rate-limit by a HASH PREFIX of the token (never the raw token) + a hashed
+    // client signal. Protects against repeated invalid-token probing; fails open
+    // on a limiter outage so legitimate downloads keep working (documented policy).
+    const rlKey = deriveShareRateKey(hashShareToken(token), clientSignalFromHeaders(req.headers));
+    const rl = await checkRateLimit(getDefaultRateLimitStore(), rlKey, SHARE_RATE_LIMIT);
+    if (!rl.allowed) {
+      return NextResponse.json(GENERIC, { status: 429, headers: NOINDEX });
+    }
+
     const result = await resolvePublicShare(prisma, token);
     if (!result.ok) {
       return NextResponse.json(GENERIC, { status: 404, headers: NOINDEX });
