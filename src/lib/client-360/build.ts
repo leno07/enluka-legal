@@ -64,6 +64,7 @@ export async function buildClient360(
     attentionKeyDates,
     unlinkedLegacyMatters,
     documentCount,
+    documentsOnHold,
     recentDirections,
     recentDocuments,
     recentBundles,
@@ -101,6 +102,10 @@ export async function buildClient360(
     // Documents across the client's matters (count only — Client 360 does not
     // list documents, since per-matter authorisation is not yet enforced).
     db.document.count({ where: { matter: { clientId: contactId, firmId } } }),
+    // Documents under active legal hold across the client's matters (count only).
+    db.documentRetention.count({
+      where: { firmId, legalHold: true, document: { matter: { clientId: contactId, firmId } } },
+    }),
     db.direction.findMany({
       where: { matter: { clientId: contactId, firmId } },
       select: { id: true, title: true, createdAt: true, matterId: true },
@@ -183,6 +188,7 @@ export async function buildClient360(
       archived,
       requiringAttention: attentionSet.size,
       documentCount,
+      documentsOnHold,
     },
     matters: mattersVM,
     recentActivity: activity,

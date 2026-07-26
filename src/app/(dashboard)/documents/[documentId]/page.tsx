@@ -7,6 +7,9 @@ import { FileText } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { useFeatureFlag } from "@/providers/feature-flags-provider";
 import { DocumentDetailView } from "@/components/lexsuite/documents/document-detail-view";
+import { VersionHistoryPanel } from "@/components/lexsuite/documents/version-history-panel";
+import { RetentionPanel } from "@/components/lexsuite/documents/retention-panel";
+import { SharePanel } from "@/components/lexsuite/documents/share-panel";
 import { EmptyState } from "@/components/lexsuite/empty-state";
 import { InlineAlert } from "@/components/lexsuite/inline-alert";
 import { PageLoading } from "@/components/lexsuite/loading";
@@ -20,7 +23,11 @@ export default function DocumentDetailPage({
   const { documentId } = use(params);
   const newShell = useFeatureFlag("new_app_shell");
   const workspace = useFeatureFlag("document_workspace_v2");
+  const versioningFlag = useFeatureFlag("document_versioning");
+  const sharingFlag = useFeatureFlag("document_secure_sharing");
   const enabled = newShell && workspace;
+  const versioningEnabled = enabled && versioningFlag;
+  const sharingEnabled = enabled && sharingFlag;
   const { apiFetch } = useApi();
 
   const { data, isLoading, isError, error } = useQuery<DocumentDetailViewModel>({
@@ -69,10 +76,19 @@ export default function DocumentDetailPage({
   };
 
   return (
-    <DocumentDetailView
-      model={data}
-      onPreview={() => openSigned("preview")}
-      onDownload={() => openSigned("download")}
-    />
+    <div className="space-y-6">
+      <DocumentDetailView
+        model={data}
+        onPreview={() => openSigned("preview")}
+        onDownload={() => openSigned("download")}
+      />
+      {(versioningEnabled || sharingEnabled) ? (
+        <div className="mx-auto max-w-4xl space-y-6 px-[var(--space-page)] pb-[var(--space-page)]">
+          {versioningEnabled ? <VersionHistoryPanel documentId={documentId} /> : null}
+          {versioningEnabled ? <RetentionPanel documentId={documentId} /> : null}
+          {sharingEnabled ? <SharePanel documentId={documentId} /> : null}
+        </div>
+      ) : null}
+    </div>
   );
 }

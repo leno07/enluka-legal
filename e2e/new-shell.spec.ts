@@ -96,3 +96,20 @@ test("a document detail route requires authentication", async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByText("Application error")).toHaveCount(0);
 });
+
+test("a public share link with an invalid token shows a generic unavailable state", async ({ page }) => {
+  // /share is public (no auth). An invalid token must reveal nothing — just a
+  // generic "unavailable" message, never a document name or matter detail.
+  await page.goto("/share/document/this-token-does-not-exist");
+  await expect(page.getByRole("heading", { name: "This link is unavailable" })).toBeVisible();
+  await expect(page.getByText("Application error")).toHaveCount(0);
+});
+
+test("the public share page has no horizontal overflow at a 375px mobile width", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/share/document/this-token-does-not-exist");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+  expect(overflow).toBe(false);
+});

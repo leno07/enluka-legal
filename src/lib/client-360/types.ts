@@ -65,6 +65,8 @@ export interface Client360ViewModel {
     requiringAttention: number;
     /** Documents across the client's matters (count only — no per-matter list). */
     documentCount: number;
+    /** Documents under an active legal hold across the client's matters (count only). */
+    documentsOnHold: number;
   };
   matters: Client360Matter[];
   recentActivity: Client360Activity[];

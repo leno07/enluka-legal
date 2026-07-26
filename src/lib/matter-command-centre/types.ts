@@ -59,6 +59,17 @@ export interface DocumentVM {
   id: string;
   fileName: string;
   category: string;
+  /** Current version number when version history exists (Milestone 2C2B). */
+  currentVersion?: number;
+  /** True when the document is under an active legal hold. */
+  onLegalHold: boolean;
+}
+
+/** Firm-scoped document lifecycle signals for the matter (Milestone 2C2B). */
+export interface MatterDocumentLifecycleVM {
+  legalHoldCount: number;
+  activeShareCount: number;
+  retentionReviewCount: number;
 }
 
 export interface BundleVM {
@@ -88,6 +99,7 @@ export interface MatterCommandCentreViewModel {
   directions: DirectionVM[];
   keyDates: KeyDateVM[];
   documents: DocumentVM[];
+  documentLifecycle: MatterDocumentLifecycleVM;
   bundles: BundleVM[];
   /** True only when the caller may see financial figures. */
   canViewFinancials: boolean;

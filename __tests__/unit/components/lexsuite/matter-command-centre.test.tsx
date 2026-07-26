@@ -41,6 +41,11 @@ function makeModel(
       { id: "k1", title: "File defence", dueLabel: "Overdue by 2 days", status: "OVERDUE", confirmed: false },
     ],
     documents: over.documents ?? [],
+    documentLifecycle: over.documentLifecycle ?? {
+      legalHoldCount: 0,
+      activeShareCount: 0,
+      retentionReviewCount: 0,
+    },
     bundles: over.bundles ?? [{ id: "b1", title: "Trial bundle", status: "FAILED", failed: true }],
     canViewFinancials: over.canViewFinancials ?? false,
     financialsAvailable: false,
@@ -119,7 +124,7 @@ describe("MatterCommandCentre", () => {
     render(
       <MatterCommandCentre
         model={makeModel({
-          documents: [{ id: "doc1", fileName: "witness.pdf", category: "WITNESS_STATEMENT" }],
+          documents: [{ id: "doc1", fileName: "witness.pdf", category: "WITNESS_STATEMENT", onLegalHold: false }],
         })}
         showPulse
         documentWorkspaceEnabled

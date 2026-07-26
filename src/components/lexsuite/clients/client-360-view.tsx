@@ -82,6 +82,11 @@ export function Client360View({
             {model.matterSummary.documentCount} document
             {model.matterSummary.documentCount === 1 ? "" : "s"}
           </span>
+          {model.matterSummary.documentsOnHold > 0 ? (
+            <StatusBadge tone="danger">
+              {model.matterSummary.documentsOnHold} on legal hold
+            </StatusBadge>
+          ) : null}
           <Link href="/documents" className="text-brand-700 hover:underline">
             Open Document Workspace
           </Link>

@@ -187,13 +187,19 @@ export function MatterCommandCentre({
               <div className="space-y-2 text-sm">
                 {model.documents.slice(0, 5).map((d) => (
                   <div key={d.id} className="flex items-center justify-between gap-3">
-                    {documentWorkspaceEnabled ? (
-                      <Link href={`/documents/${d.id}`} className="min-w-0 break-all text-ink hover:underline">
-                        {d.fileName}
-                      </Link>
-                    ) : (
-                      <span className="min-w-0 break-all text-ink">{d.fileName}</span>
-                    )}
+                    <div className="flex min-w-0 items-center gap-2">
+                      {documentWorkspaceEnabled ? (
+                        <Link href={`/documents/${d.id}`} className="min-w-0 break-all text-ink hover:underline">
+                          {d.fileName}
+                        </Link>
+                      ) : (
+                        <span className="min-w-0 break-all text-ink">{d.fileName}</span>
+                      )}
+                      {d.currentVersion ? (
+                        <span className="shrink-0 text-xs text-muted-ink">v{d.currentVersion}</span>
+                      ) : null}
+                      {d.onLegalHold ? <StatusBadge tone="danger">Hold</StatusBadge> : null}
+                    </div>
                     <span className="shrink-0 text-xs text-muted-ink">{d.category}</span>
                   </div>
                 ))}
@@ -207,6 +213,27 @@ export function MatterCommandCentre({
                 ))}
               </div>
             )}
+            {(model.documentLifecycle.legalHoldCount > 0 ||
+              model.documentLifecycle.activeShareCount > 0 ||
+              model.documentLifecycle.retentionReviewCount > 0) ? (
+              <div className="mt-3 flex flex-wrap gap-2" aria-label="Document lifecycle signals">
+                {model.documentLifecycle.legalHoldCount > 0 ? (
+                  <StatusBadge tone="danger">
+                    {model.documentLifecycle.legalHoldCount} on legal hold
+                  </StatusBadge>
+                ) : null}
+                {model.documentLifecycle.retentionReviewCount > 0 ? (
+                  <StatusBadge tone="warning">
+                    {model.documentLifecycle.retentionReviewCount} retention review(s) due
+                  </StatusBadge>
+                ) : null}
+                {model.documentLifecycle.activeShareCount > 0 ? (
+                  <StatusBadge tone="info">
+                    {model.documentLifecycle.activeShareCount} active share(s)
+                  </StatusBadge>
+                ) : null}
+              </div>
+            ) : null}
             {documentWorkspaceEnabled ? (
               <Link
                 href={`/documents?matterId=${h.id}`}

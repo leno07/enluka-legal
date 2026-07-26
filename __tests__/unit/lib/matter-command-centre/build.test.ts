@@ -52,12 +52,14 @@ function makeDb(matter: any) {
     },
     document: {
       findMany: () =>
-        Promise.resolve([{ id: "doc1", fileName: "witness.pdf", category: "WITNESS_STATEMENT", createdAt: new Date("2026-07-01") }]),
+        Promise.resolve([{ id: "doc1", fileName: "witness.pdf", category: "WITNESS_STATEMENT", createdAt: new Date("2026-07-01"), versions: [], retention: null }]),
     },
     bundle: {
       findMany: () =>
         Promise.resolve([{ id: "b1", title: "Trial bundle", status: "FAILED", matterId: "m1", generatedAt: null, updatedAt: new Date("2026-07-10") }]),
     },
+    documentRetention: { count: (args: any) => { calls.documentRetention = args; return Promise.resolve(0); } },
+    documentShare: { count: (args: any) => { calls.documentShare = args; return Promise.resolve(0); } },
   } as unknown as PrismaClient;
   return { db, calls };
 }

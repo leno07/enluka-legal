@@ -13,7 +13,7 @@ function makeModel(over: Partial<Client360ViewModel> = {}): Client360ViewModel {
       archived: false,
       ...over.client,
     },
-    matterSummary: { total: 2, active: 1, archived: 1, requiringAttention: 1, documentCount: 4, ...over.matterSummary },
+    matterSummary: { total: 2, active: 1, archived: 1, requiringAttention: 1, documentCount: 4, documentsOnHold: 0, ...over.matterSummary },
     matters: over.matters ?? [
       { id: "m1", reference: "MAT-2026-0001", title: "Disclosure", status: "ACTIVE", requiresAttention: true },
     ],
@@ -63,7 +63,7 @@ describe("Client360View", () => {
   });
 
   it("shows an empty matters state when there are none", () => {
-    render(<Client360View model={makeModel({ matters: [], matterSummary: { total: 0, active: 0, archived: 0, requiringAttention: 0, documentCount: 0 } })} />);
+    render(<Client360View model={makeModel({ matters: [], matterSummary: { total: 0, active: 0, archived: 0, requiringAttention: 0, documentCount: 0, documentsOnHold: 0 } })} />);
     expect(screen.getByText("No linked matters")).toBeTruthy();
   });
 });

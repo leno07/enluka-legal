@@ -58,6 +58,8 @@ export default defineConfig({
         FEATURE_MATTER_COMMAND_CENTRE: "on",
         FEATURE_CLIENT_360: "on",
         FEATURE_DOCUMENT_WORKSPACE_V2: "on",
+        FEATURE_DOCUMENT_VERSIONING: "on",
+        FEATURE_DOCUMENT_SECURE_SHARING: "on",
       },
     },
   ],

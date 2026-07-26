@@ -58,11 +58,28 @@ export async function buildMatterCommandCentre(
       where: { matterId },
       orderBy: { createdAt: "desc" },
       take: DOC_LIMIT,
+      include: {
+        versions: { where: { status: "ACTIVE" }, select: { versionNumber: true }, take: 1 },
+        retention: { select: { legalHold: true } },
+      },
     }),
     db.bundle.findMany({
       where: { matterId },
       orderBy: { updatedAt: "desc" },
       take: DOC_LIMIT,
+    }),
+  ]);
+
+  // Firm-scoped document lifecycle signals for this matter (Milestone 2C2B).
+  const [legalHoldCount, activeShareCount, retentionReviewCount] = await Promise.all([
+    db.documentRetention.count({
+      where: { firmId: ctx.firmId, legalHold: true, document: { matterId } },
+    }),
+    db.documentShare.count({
+      where: { firmId: ctx.firmId, status: "ACTIVE", expiresAt: { gt: now }, document: { matterId } },
+    }),
+    db.documentRetention.count({
+      where: { firmId: ctx.firmId, disposition: "REVIEW", reviewAt: { lte: now }, document: { matterId } },
     }),
   ]);
 
@@ -202,7 +219,10 @@ export async function buildMatterCommandCentre(
       id: d.id,
       fileName: d.fileName,
       category: d.category,
+      currentVersion: d.versions[0]?.versionNumber,
+      onLegalHold: d.retention?.legalHold ?? false,
     })),
+    documentLifecycle: { legalHoldCount, activeShareCount, retentionReviewCount },
     bundles: bundles.map((b) => ({
       id: b.id,
       title: b.title,
