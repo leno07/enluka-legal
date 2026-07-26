@@ -79,9 +79,32 @@ async function main() {
     withBirthday++;
   }
 
-  // 2) A portal login, linked to an individual client with the most matters.
+  // 2) A portal login, linked to the individual client with the richest record
+  //    (most shared documents, then most matters) so the portal demo shows both.
+  const docCounts = await prisma.document.groupBy({
+    by: ["matterId"],
+    _count: { _all: true },
+  });
+  const docsByMatter = new Map(docCounts.map((d) => [d.matterId, d._count._all]));
+  const mattersForContact = await prisma.matter.findMany({
+    where: { firmId, clientId: { in: clientIds } },
+    select: { id: true, clientId: true },
+  });
+  const scoreByContact = new Map<string, { docs: number; matters: number }>();
+  for (const m of mattersForContact) {
+    if (!m.clientId) continue;
+    const s = scoreByContact.get(m.clientId) ?? { docs: 0, matters: 0 };
+    s.matters += 1;
+    s.docs += docsByMatter.get(m.id) ?? 0;
+    scoreByContact.set(m.clientId, s);
+  }
   const personContacts = contacts.filter((c) => c.type === "PERSON");
-  const portalContact = (personContacts[0] ?? contacts[0])!;
+  const ranked = [...personContacts].sort((a, b) => {
+    const sa = scoreByContact.get(a.id) ?? { docs: 0, matters: 0 };
+    const sb = scoreByContact.get(b.id) ?? { docs: 0, matters: 0 };
+    return sb.docs - sa.docs || sb.matters - sa.matters;
+  });
+  const portalContact = (ranked[0] ?? personContacts[0] ?? contacts[0])!;
   const [firstName, ...rest] = portalContact.displayName.trim().split(/\s+/);
   const lastName = rest.join(" ") || "Client";
   const passwordHash = await bcrypt.hash(PORTAL_PASSWORD, 12);
