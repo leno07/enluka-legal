@@ -96,6 +96,16 @@ export class TenantRepository {
       return this.db.document.create({ data });
     },
 
+    /** Firm-scoped metadata update; returns the affected-row count (0 => not owned). */
+    updateById: (
+      id: string,
+      data: Omit<Prisma.DocumentUncheckedUpdateInput, "matterId" | "storageKey" | "bucket" | "hash" | "uploadedBy">,
+    ) =>
+      this.db.document.updateMany({
+        where: { id, matter: { firmId: this.firmId } },
+        data,
+      }),
+
     /** Firm-scoped delete; returns the affected-row count (0 => not owned). */
     deleteById: (id: string) =>
       this.db.document.deleteMany({
