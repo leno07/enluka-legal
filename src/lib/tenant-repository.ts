@@ -21,6 +21,22 @@ import type { TenantContext } from "./tenant-context";
  *
  * SECURITY: this boundary is always on. It is never gated by a feature flag.
  */
+/** Explicit contact projection — never returns unshaped raw rows. */
+const CONTACT_SELECT = {
+  id: true,
+  type: true,
+  displayName: true,
+  firstName: true,
+  lastName: true,
+  organisationName: true,
+  email: true,
+  phone: true,
+  address: true,
+  archivedAt: true,
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.ContactSelect;
+
 export class TenantRepository {
   constructor(
     private readonly ctx: TenantContext,
@@ -170,6 +186,94 @@ export class TenantRepository {
         data,
       }),
   };
+
+  // ---- Contact: direct-firm scoping (Milestone 2C1) -----------------------
+
+  readonly contacts = {
+    findMany: (args?: {
+      where?: Prisma.ContactWhereInput;
+      orderBy?: Prisma.ContactOrderByWithRelationInput;
+      take?: number;
+      skip?: number;
+    }) =>
+      this.db.contact.findMany({
+        where: { ...(args?.where ?? {}), firmId: this.firmId },
+        select: CONTACT_SELECT,
+        orderBy: args?.orderBy ?? { displayName: "asc" },
+        take: args?.take,
+        skip: args?.skip,
+      }),
+
+    count: (where?: Prisma.ContactWhereInput) =>
+      this.db.contact.count({ where: { ...(where ?? {}), firmId: this.firmId } }),
+
+    findById: (id: string) =>
+      this.db.contact.findFirst({
+        where: { id, firmId: this.firmId },
+        select: CONTACT_SELECT,
+      }),
+
+    /** Strips any incoming firmId and stamps the authenticated one. */
+    create: (data: Omit<Prisma.ContactUncheckedCreateInput, "firmId">) =>
+      this.db.contact.create({
+        data: { ...data, firmId: this.firmId },
+        select: CONTACT_SELECT,
+      }),
+
+    /** Firm-scoped update; returns the affected-row count (0 => not owned). */
+    updateById: (
+      id: string,
+      data: Omit<Prisma.ContactUncheckedUpdateInput, "firmId">,
+    ) =>
+      this.db.contact.updateMany({
+        where: { id, firmId: this.firmId },
+        data,
+      }),
+
+    /** Firm-scoped archive (soft) via `archivedAt`. */
+    archiveById: (id: string, at: Date) =>
+      this.db.contact.updateMany({
+        where: { id, firmId: this.firmId },
+        data: { archivedAt: at },
+      }),
+
+    /** Matters linked to a contact, firm-scoped. */
+    listMatters: (contactId: string) =>
+      this.db.matter.findMany({
+        where: { clientId: contactId, firmId: this.firmId },
+        select: {
+          id: true,
+          reference: true,
+          title: true,
+          status: true,
+          clientName: true,
+          createdAt: true,
+          updatedAt: true,
+          owner: { select: { firstName: true, lastName: true } },
+        },
+        orderBy: { updatedAt: "desc" },
+      }),
+  };
+
+  /**
+   * Link a matter to a contact — only when BOTH belong to the authenticated
+   * firm. A cross-firm contact yields no link; the matter update is itself
+   * firm-scoped, so a cross-firm matter matches nothing. Returns affected count.
+   */
+  async linkMatterToContact(
+    matterId: string,
+    contactId: string,
+  ): Promise<{ count: number }> {
+    const contact = await this.db.contact.findFirst({
+      where: { id: contactId, firmId: this.firmId },
+      select: { id: true },
+    });
+    if (!contact) return { count: 0 };
+    return this.db.matter.updateMany({
+      where: { id: matterId, firmId: this.firmId },
+      data: { clientId: contactId },
+    });
+  }
 
   // ---- internal -----------------------------------------------------------
 

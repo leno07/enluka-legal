@@ -128,6 +128,7 @@ model Firm {
 
   users              User[]
   matters            Matter[]
+  contacts           Contact[]
   escalationPolicies EscalationPolicy[]
   auditLogs          AuditLog[]
 
@@ -195,6 +196,7 @@ model Matter {
   reference       String
   title           String
   clientName      String       @map("client_name")
+  clientId        String?      @map("client_id")
   clientReference String?      @map("client_reference")
   court           String?
   caseNumber      String?      @map("case_number")
@@ -209,6 +211,7 @@ model Matter {
   updatedAt       DateTime     @updatedAt @map("updated_at")
 
   firm           Firm               @relation(fields: [firmId], references: [id])
+  client         Contact?           @relation(fields: [clientId], references: [id])
   owner          User               @relation("MatterOwner", fields: [ownerId], references: [id])
   matterManager  User?              @relation("MatterManager", fields: [matterManagerId], references: [id])
   matterPartner  User?              @relation("MatterPartner", fields: [matterPartnerId], references: [id])
@@ -224,6 +227,7 @@ model Matter {
   @@index([firmId])
   @@index([ownerId])
   @@index([status])
+  @@index([clientId])
   @@map("matters")
 }
 
@@ -552,4 +556,39 @@ model ProcessedEvent {
 
   @@id([consumer, eventId])
   @@map("processed_events")
+}
+
+// ============================================================
+// CONTACTS (Milestone 2C1)
+// Minimal first-class client/contact record. Firm-owned, additive; the legacy
+// Matter.clientName is retained as the source of truth during transition.
+// ============================================================
+
+enum ContactType {
+  PERSON
+  ORGANISATION
+}
+
+model Contact {
+  id               String      @id @default(cuid())
+  firmId           String      @map("firm_id")
+  type             ContactType @default(PERSON)
+  displayName      String      @map("display_name")
+  firstName        String?     @map("first_name")
+  lastName         String?     @map("last_name")
+  organisationName String?     @map("organisation_name")
+  email            String?
+  phone            String?
+  address          Json?
+  archivedAt       DateTime?   @map("archived_at")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  firm    Firm     @relation(fields: [firmId], references: [id])
+  matters Matter[]
+
+  @@index([firmId, displayName])
+  @@index([firmId, email])
+  @@index([firmId, archivedAt])
+  @@map("contacts")
 }
