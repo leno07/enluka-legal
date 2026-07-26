@@ -1,155 +1,202 @@
 "use client";
 
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { ShieldCheck, Scale } from "lucide-react";
-import { loginSchema, type LoginInput } from "@/lib/validators/auth";
+import { useState } from "react";
+import { Scale, Users } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { PasswordInput } from "./password-input";
-import { InlineAlert } from "./inline-alert";
 
-/**
- * Restyled sign-in (Milestone 2A, Part E). Presentation only — the
- * authentication endpoint, cookie/token handling, validation and redirect are
- * unchanged (same `loginSchema` + `useAuth().login`). Errors are generic so the
- * page never reveals whether a specific account exists.
- */
-const GENERIC_AUTH_ERROR =
-  "Those details don't match our records. Please check your work email and password.";
+const IMG_PANEL = "/images/hero-library.svg";
+type Audience = "team" | "client";
 
 export function SignInScreen() {
   const { login } = useAuth();
+  const [audience, setAudience] = useState<Audience>("team");
+  const [show, setShow] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<LoginInput>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
-  });
-
-  const onSubmit = async (data: LoginInput) => {
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
     setError(null);
+    setBusy(true);
     try {
-      await login(data.email, data.password);
+      await login(email, password);
     } catch {
-      // Deliberately generic — do not disclose account existence.
-      setError(GENERIC_AUTH_ERROR);
+      // Generic message, never discloses whether the account exists.
+      setError("Those details don't match our records. Please try again.");
+    } finally {
+      setBusy(false);
     }
-  };
+  }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      {/* Editorial brand panel (desktop only) */}
-      <aside className="relative hidden flex-col justify-between bg-[var(--ink-950)] p-12 text-white lg:flex">
-        <div className="flex items-center gap-3">
-          <div className="grid size-10 place-items-center rounded-[var(--radius-control)] bg-brand font-semibold">
-            EL
-          </div>
-          <span className="font-serif text-lg">Enluka LexSuite</span>
-        </div>
-        <div>
-          <h2 className="max-w-sm font-serif text-3xl leading-tight">
-            A calm, auditable workspace for every matter.
-          </h2>
-          <p className="mt-4 max-w-sm text-white/70">
-            Matters, court deadlines, documents and financial control — governed
-            by role-based access and per-firm tenant isolation.
+    <main className="grid min-h-screen bg-[var(--paper)] lg:grid-cols-[1.05fr_.95fr]">
+      {/* Brand panel */}
+      <section className="relative hidden overflow-hidden bg-[var(--ink-950)] text-white lg:flex lg:flex-col lg:justify-between lg:p-14">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={IMG_PANEL} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--ink-950)] via-[var(--ink-950)]/60 to-[var(--ink-950)]/30" />
+
+        <Link href="/" className="relative flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-lg bg-[var(--brass-500)] font-semibold text-[var(--ink-950)]">EL</span>
+          <span className="font-semibold">Enluka LexSuite</span>
+        </Link>
+
+        <div className="relative max-w-xl">
+          <p className="font-data text-xs uppercase tracking-[.24em] text-[var(--brass-300)]">
+            Calm control for complex legal work
+          </p>
+          <div className="docket-rule mt-4" />
+          <h1 className="mt-6 text-5xl leading-tight text-white">
+            Your matters. Your clients. One trustworthy workspace.
+          </h1>
+          <p className="mt-6 leading-7 text-white/65">
+            Move from reactive administration to governed legal operations with
+            deadline intelligence, secure collaboration and clear financial
+            visibility.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-sm text-white/60">
-          <ShieldCheck className="size-4" aria-hidden />
-          UK GDPR-minded · designed for auditable legal operations
-        </div>
-      </aside>
 
-      {/* Form */}
-      <main className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 lg:hidden">
-            <div className="mb-3 grid size-11 place-items-center rounded-[var(--radius-control)] bg-brand text-white">
-              <Scale className="size-6" aria-hidden />
+        <p className="font-data relative text-xs text-white/40">
+          Security monitored · UK GDPR-minded · Full audit history
+        </p>
+      </section>
+
+      {/* Form panel */}
+      <section className="grid place-items-center px-6 py-12">
+        <div className="w-full max-w-md">
+          <Link href="/" className="mb-8 flex items-center gap-3 lg:hidden">
+            <span className="grid size-9 place-items-center rounded-lg bg-[var(--ink-950)] font-semibold text-[var(--brass-300)]">EL</span>
+            <span className="font-semibold">Enluka LexSuite</span>
+          </Link>
+
+          {/* Audience switch */}
+          <div className="mb-6 grid grid-cols-2 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-1">
+            {(
+              [
+                ["team", "Practice team", Scale],
+                ["client", "Client portal", Users],
+              ] as const
+            ).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setAudience(key)}
+                aria-pressed={audience === key}
+                className={`flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+                  audience === key
+                    ? "bg-[var(--ink-950)] text-white shadow"
+                    : "text-[var(--ink-800)]/70 hover:text-[var(--ink-950)]"
+                }`}
+              >
+                <Icon className="size-4" />
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={onSubmit} className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-8 shadow-[var(--shadow-soft)]">
+            <div className="mb-8">
+              <p className="font-data text-xs uppercase tracking-[.18em] text-[var(--brand-700)]">
+                Welcome back
+              </p>
+              <h1 className="mt-2 text-3xl">
+                {audience === "team" ? "Sign in to your practice" : "Sign in to your client portal"}
+              </h1>
+              <p className="mt-2 text-sm text-[var(--ink-800)]/60">
+                {audience === "team"
+                  ? "Use your firm work email. Your role sets what you can see and do."
+                  : "Use the email address your solicitor invited you with."}
+              </p>
             </div>
-            <div className="font-serif text-xl text-ink">Enluka LexSuite</div>
-          </div>
 
-          <h1 className="font-serif text-2xl text-ink">Sign in</h1>
-          <p className="mt-1 text-sm text-muted-ink">
-            Use your work email to access your firm&apos;s workspace.
-          </p>
-
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="mt-6 space-y-4"
-            noValidate
-          >
             {error ? (
-              <InlineAlert variant="danger" title="Unable to sign in">
+              <p className="mb-5 rounded-[var(--radius-control)] border border-[var(--danger-600)]/30 bg-[var(--danger-600)]/5 px-4 py-3 text-sm text-[var(--danger-600)]">
                 {error}
-              </InlineAlert>
+              </p>
             ) : null}
 
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Work email</Label>
-              <Input
-                id="email"
+            <label className="block text-sm font-medium">
+              {audience === "team" ? "Work email" : "Email address"}
+              <input
                 type="email"
-                inputMode="email"
                 autoComplete="username"
-                aria-invalid={errors.email ? true : undefined}
-                aria-describedby={errors.email ? "email-error" : undefined}
-                placeholder="you@yourfirm.co.uk"
-                {...register("email")}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="mt-2 w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-white px-4 py-3 outline-none transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-500)]/30"
               />
-              {errors.email ? (
-                <p id="email-error" className="text-sm text-danger">
-                  {errors.email.message}
-                </p>
-              ) : null}
+            </label>
+
+            <label className="mt-5 block text-sm font-medium">
+              Password
+              <div className="relative">
+                <input
+                  type={show ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="mt-2 w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-white px-4 py-3 pr-16 outline-none transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-500)]/30"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShow(!show)}
+                  aria-label={show ? "Hide password" : "Show password"}
+                  className="absolute right-3 top-1/2 mt-1 -translate-y-1/2 text-xs font-medium text-[var(--brand-700)]"
+                >
+                  {show ? "Hide" : "Show"}
+                </button>
+              </div>
+            </label>
+
+            <div className="mt-4 flex items-center justify-between text-sm">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="accent-[var(--brand-700)]" />
+                Keep me signed in
+              </label>
+              <Link href="/login" className="font-medium text-[var(--brand-700)] hover:underline">
+                Forgot password?
+              </Link>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="password">Password</Label>
-              <PasswordInput
-                id="password"
-                autoComplete="current-password"
-                aria-invalid={errors.password ? true : undefined}
-                aria-describedby={errors.password ? "password-error" : undefined}
-                placeholder="Your password"
-                {...register("password")}
-              />
-              {errors.password ? (
-                <p id="password-error" className="text-sm text-danger">
-                  {errors.password.message}
-                </p>
-              ) : null}
-            </div>
-
-            <Button
+            <button
               type="submit"
-              className="w-full"
-              disabled={isSubmitting}
-              aria-busy={isSubmitting}
+              disabled={busy}
+              aria-busy={busy}
+              className="mt-7 w-full rounded-[var(--radius-control)] bg-[var(--brand-700)] py-3.5 font-semibold text-white transition hover:bg-[var(--brand-500)] disabled:opacity-60"
             >
-              {isSubmitting ? "Signing in…" : "Sign in"}
-            </Button>
+              {busy ? "Signing in" : "Sign in"}
+            </button>
+
+            <p className="mt-6 text-center text-xs text-[var(--ink-800)]/55">
+              Protected by your firm&apos;s access and data policies. Multi-factor
+              authentication applies where your firm requires it.
+            </p>
           </form>
 
-          <p className="mt-6 text-center text-sm text-muted-ink">
-            Don&apos;t have an account?{" "}
-            <Link href="/register" className="text-brand-700 hover:underline">
-              Register your firm
-            </Link>
-          </p>
+          {audience === "team" && (
+            <>
+              <p className="mt-6 text-center text-sm text-[var(--ink-800)]/70">
+                New firm?{" "}
+                <Link href="/register" className="font-semibold text-[var(--brand-700)] hover:underline">
+                  Create your firm account
+                </Link>
+              </p>
+              <div className="mt-6 rounded-[var(--radius-control)] border border-dashed border-[var(--brass-500)]/40 bg-[var(--brass-500)]/5 p-4">
+                <p className="font-data text-[11px] uppercase tracking-[.14em] text-[var(--ink-800)]/60">Demonstration accounts</p>
+                <div className="mt-2 space-y-1 font-data text-xs text-[var(--ink-800)]/75">
+                  <p>admin@demo-legal.co.uk / Admin123!</p>
+                  <p>solicitor@demo-legal.co.uk / Solicitor123!</p>
+                  <p>paralegal@demo-legal.co.uk / Paralegal123!</p>
+                </div>
+              </div>
+            </>
+          )}
         </div>
-      </main>
-    </div>
+      </section>
+    </main>
   );
 }

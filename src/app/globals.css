@@ -8,7 +8,9 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
-  --font-mono: var(--font-geist-mono);
+  --font-mono: var(--font-plex-mono);
+  --color-mahogany: var(--mahogany-700);
+  --color-brass-300: var(--brass-300);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -59,67 +61,86 @@
   --color-success: var(--success-600);
   --color-warning: var(--warning-600);
   --color-muted-ink: var(--muted-ink);
-  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
 }
 
 :root {
   --radius: 0.625rem;
-  /* Enluka branding: deep navy + bright blue + teal/green gradient */
-  --background: oklch(0.985 0.005 220);
-  --foreground: oklch(0.18 0.04 240);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.04 240);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.04 240);
-  --primary: oklch(0.55 0.20 250);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.96 0.01 220);
-  --secondary-foreground: oklch(0.25 0.06 240);
-  --muted: oklch(0.96 0.008 220);
-  --muted-foreground: oklch(0.50 0.02 240);
-  --accent: oklch(0.72 0.16 170);
-  --accent-foreground: oklch(0.20 0.05 170);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 0.01 220);
-  --input: oklch(0.91 0.01 220);
-  --ring: oklch(0.55 0.18 250);
-  --chart-1: oklch(0.55 0.20 250);
-  --chart-2: oklch(0.72 0.16 170);
-  --chart-3: oklch(0.75 0.14 80);
-  --chart-4: oklch(0.45 0.10 240);
-  --chart-5: oklch(0.65 0.18 160);
-  --sidebar: oklch(0.20 0.05 240);
-  --sidebar-foreground: oklch(0.92 0.01 220);
-  --sidebar-primary: oklch(0.72 0.16 170);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.26 0.04 240);
-  --sidebar-accent-foreground: oklch(0.92 0.01 220);
-  --sidebar-border: oklch(0.30 0.04 240);
-  --sidebar-ring: oklch(0.55 0.18 250);
+  /* "Chambers, modernised": warm ivory paper, green-black ink, governed teal,
+     brass accents. shadcn primitives (buttons, cards, sidebar) map to these so
+     the whole product matches the marketing palette. */
+  --background: #f7f4ec;
+  --foreground: #0e1b17;
+  --card: #fffdf8;
+  --card-foreground: #0e1b17;
+  --popover: #fffdf8;
+  --popover-foreground: #0e1b17;
+  --primary: #0e6e66;
+  --primary-foreground: #ffffff;
+  --secondary: #efe9dc;
+  --secondary-foreground: #22332d;
+  --muted: #efe9dc;
+  --muted-foreground: #5f5749;
+  --accent: #efe6d3;
+  --accent-foreground: #22332d;
+  --destructive: #a92c2c;
+  --border: #e4ddce;
+  --input: #e4ddce;
+  --ring: #14887e;
+  --chart-1: #0e6e66;
+  --chart-2: #b98a2f;
+  --chart-3: #6b3f26;
+  --chart-4: #1d7a52;
+  --chart-5: #d9b45e;
+  --sidebar: #0e1b17;
+  --sidebar-foreground: #eee9dd;
+  --sidebar-primary: #d9b45e;
+  --sidebar-primary-foreground: #0e1b17;
+  --sidebar-accent: #1c2a24;
+  --sidebar-accent-foreground: #eee9dd;
+  --sidebar-border: #263a32;
+  --sidebar-ring: #14887e;
 
-  /* ── Enluka LexSuite design tokens (Milestone 2A) ──
-     Editorial precision meets modern legal operations. Source of truth for the
-     new (flag-gated) UI; the existing UI keeps the shadcn tokens above. */
-  --ink-950: #0a1720;
-  --ink-800: #20313d;
-  --paper: #fbfaf7;
-  --surface: #ffffff;
-  --line: #dce2e5;
-  --brand-700: #006b68;
-  --brand-500: #0b8d86;
-  --accent-500: #c38b2d;
-  --danger-600: #b4232c;
-  --success-600: #197a52;
+  /* ── Enluka LexSuite brand tokens: "chambers, modernised" ──
+     Warm law-library materials (mahogany, brass, ivory paper, deep green-black
+     ink) with a governed teal action colour. These raw values drive both the
+     Tailwind @theme utilities (bg-paper, text-ink, text-brand) and the direct
+     var() usage in the marketing and auth pages. */
+  --ink-950: #0e1b17;          /* deep green-black, hero and footer */
+  --ink-800: #22332d;
+  --paper: #f7f4ec;            /* warm ivory */
+  --surface: #fffdf8;
+  --line: #e4ddce;             /* vellum hairline */
+  --brand-700: #0e6e66;        /* governed teal, primary actions */
+  --brand-500: #14887e;
+  --accent-500: #b98a2f;       /* brass, mapped to text-brass */
+  --danger-600: #a92c2c;
+  --success-600: #1d7a52;
   --warning-600: #a86a12;
-  --muted-ink: #55646d;
-  --shadow-soft: 0 12px 40px rgba(10, 23, 32, 0.08);
+  --muted-ink: #5f5749;        /* warm muted ink */
+
+  /* Materials from the library photograph */
+  --mahogany-700: #6b3f26;
+  --mahogany-900: #3d2415;
+  --brass-500: #b98a2f;
+  --brass-300: #d9b45e;
+  --brass-glow: rgba(217, 180, 94, 0.35);
+
+  --shadow-soft: 0 12px 40px rgba(14, 27, 23, 0.10);
+  --shadow-deep: 0 24px 70px rgba(14, 27, 23, 0.35);
   --radius-card: 18px;
   --radius-control: 10px;
   --space-page: clamp(20px, 3vw, 48px);
+
+  /* Type roles used directly by the marketing/auth pack */
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-data: var(--font-plex-mono), ui-monospace, monospace;
+
   /* Semantic aliases */
   --nav-bg: var(--ink-950);
   --elevated: var(--surface);
-  --disabled: #9aa7ad;
+  --disabled: #b6ac99;
   --focus-ring: var(--brand-500);
 }
 
@@ -173,4 +194,66 @@
 }
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+}
+
+/* ── Accessibility: visible focus for every interactive element (WCAG 2.4.7) ── */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+  border-radius: 5px;
+}
+
+/* Skip link: visually hidden until focused, then anchored top-left */
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  border-radius: var(--radius-control);
+  background: var(--ink-950);
+  color: #fff;
+  padding: 10px 16px;
+  font-size: 14px;
+  transition: top .2s ease;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+/* ── "Chambers, modernised" motif and motion ──────────────────────────────── */
+
+.font-data { font-family: var(--font-data); }
+
+/* Brass docket rule: the double hairline motif used under section eyebrows */
+.docket-rule {
+  height: 5px;
+  width: 72px;
+  border-top: 1px solid var(--brass-500);
+  border-bottom: 1px solid var(--brass-500);
+}
+
+/* Reveal-on-scroll primitives (used by <Reveal/>) */
+.reveal { opacity: 0; transform: translateY(22px); transition: opacity .7s ease, transform .7s ease; }
+.reveal.is-visible { opacity: 1; transform: none; }
+.reveal-delay-1 { transition-delay: .12s; }
+.reveal-delay-2 { transition-delay: .24s; }
+.reveal-delay-3 { transition-delay: .36s; }
+
+/* Slow Ken Burns drift for the hero image */
+@keyframes hero-drift {
+  from { transform: scale(1.05) translateY(0); }
+  to   { transform: scale(1.12) translateY(-2.5%); }
+}
+.hero-photo { animation: hero-drift 26s ease-in-out infinite alternate; will-change: transform; }
+
+/* Soft pulse on the live deadline dot */
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 180, 94, .45); }
+  50%      { box-shadow: 0 0 0 8px rgba(217, 180, 94, 0); }
+}
+.pulse-dot { animation: pulse-dot 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .hero-photo, .pulse-dot { animation: none; }
 }

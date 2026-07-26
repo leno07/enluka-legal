@@ -1,190 +1,383 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { SiteHeader, SiteFooter } from "@/components/marketing/site-chrome";
+import { Reveal, CountUp } from "@/components/marketing/reveal";
 import {
-  ShieldCheck,
   Scale,
   CalendarClock,
   FileStack,
-  ScrollText,
   Landmark,
+  ShieldCheck,
+  Fingerprint,
+  History,
+  Building2,
+  ArrowRight,
 } from "lucide-react";
-import { MatterPulse } from "./matter-pulse";
 
-/**
- * Public landing page (Milestone 2A, Part D). Server-rendered and usable without
- * JavaScript. Wording is deliberately careful — no unsupported certification or
- * regulatory-approval claims. The product preview is an original interface
- * composition (Matter Pulse), not stock photography.
- */
-const capabilities = [
-  { icon: Scale, title: "Matter command", body: "Every matter as a governed workspace — parties, directions, documents and status in one place." },
-  { icon: CalendarClock, title: "Deadline intelligence", body: "Court and contractual dates captured, validated and monitored, with provenance and escalation." },
-  { icon: FileStack, title: "Documents & bundles", body: "Secure document handling and asynchronous court-bundle generation with a clear audit trail." },
-  { icon: Landmark, title: "Financial visibility", body: "Time, WIP and billing surfaced to authorised roles. Legal accounting requires specialist review." },
+const IMG = {
+  hero: "/images/hero-library.svg",
+  chambers: "/images/chambers-desk.svg",
+  signing: "/images/signing-counsel.svg",
+};
+
+/* ------------------------------ Rotating word ------------------------------ */
+const ROTATING = ["clarity", "control", "confidence", "provenance"];
+
+function RotatingWord() {
+  const [i, setI] = useState(0);
+  const [fading, setFading] = useState(false);
+  useEffect(() => {
+    const t = setInterval(() => {
+      setFading(true);
+      setTimeout(() => {
+        setI((n) => (n + 1) % ROTATING.length);
+        setFading(false);
+      }, 350);
+    }, 2600);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <span
+      className={`text-[var(--brass-300)] transition-opacity duration-300 ${
+        fading ? "opacity-0" : "opacity-100"
+      }`}
+    >
+      {ROTATING[i]}
+    </span>
+  );
+}
+
+/* --------------------------- Live Matter Pulse card ------------------------ */
+const ATTENTION_ITEMS = [
+  "Directions deadline needs confirmation",
+  "Bundle generation completed for Reyes v Halton",
+  "Client account transfer awaiting cashier review",
+  "Counsel note extracted, 2 dates to verify",
+];
+
+function MatterPulseCard() {
+  const [item, setItem] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setItem((n) => (n + 1) % ATTENTION_ITEMS.length), 3400);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <div className="w-full max-w-md rounded-[var(--radius-card)] border border-white/15 bg-[var(--ink-950)]/80 p-6 text-white shadow-[var(--shadow-deep)] backdrop-blur-xl">
+      <div className="flex items-center justify-between">
+        <h3 className="text-xl">Matter Pulse</h3>
+        <span className="flex items-center gap-2 rounded-full border border-[var(--brass-500)]/50 px-3 py-1 text-xs text-[var(--brass-300)]">
+          <span className="pulse-dot size-2 rounded-full bg-[var(--brass-300)]" />
+          Live
+        </span>
+      </div>
+
+      <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-sm">
+        <div>
+          <dt className="font-data text-[11px] uppercase tracking-[.14em] text-white/50">Next deadline</dt>
+          <dd className="mt-1.5 font-medium">Fri 14 Aug, 4:00pm</dd>
+        </div>
+        <div>
+          <dt className="font-data text-[11px] uppercase tracking-[.14em] text-white/50">Open tasks</dt>
+          <dd className="mt-1.5 font-medium">6</dd>
+        </div>
+        <div>
+          <dt className="font-data text-[11px] uppercase tracking-[.14em] text-white/50">Client signal</dt>
+          <dd className="mt-1.5 font-medium text-[var(--brass-300)]">Needs attention</dd>
+        </div>
+        <div>
+          <dt className="font-data text-[11px] uppercase tracking-[.14em] text-white/50">Unbilled WIP</dt>
+          <dd className="mt-1.5 font-data font-medium">£18,450</dd>
+        </div>
+      </dl>
+
+      <div className="mt-6 border-t border-white/10 pt-4">
+        <p className="font-data text-[11px] uppercase tracking-[.14em] text-white/50">Attention</p>
+        <p key={item} className="reveal is-visible mt-2 text-sm text-white/85">
+          {ATTENTION_ITEMS[item]}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* --------------------------------- Sections -------------------------------- */
+
+const FEATURES = [
+  {
+    icon: Scale,
+    title: "Matter command",
+    body: "Every matter as a governed workspace. Parties, directions, documents, chronology and status in one place, with nothing hidden in inboxes.",
+  },
+  {
+    icon: CalendarClock,
+    title: "Deadline intelligence",
+    body: "Court and contractual dates captured, validated and monitored, with provenance beside every extracted date and escalation before anything slips.",
+  },
+  {
+    icon: FileStack,
+    title: "Documents and bundles",
+    body: "Secure document handling with versioning, and asynchronous court bundle generation that paginates, indexes and leaves a clear audit trail.",
+  },
+  {
+    icon: Landmark,
+    title: "Financial visibility",
+    body: "Time, WIP and billing surfaced to authorised roles only. Legal accounting is designed as a separately reviewed, double entry subsystem.",
+  },
+];
+
+const SECURITY_POINTS = [
+  { icon: Fingerprint, label: "Role-based access controls" },
+  { icon: Building2, label: "Per-firm tenant isolation" },
+  { icon: History, label: "Auditable action history" },
+  { icon: ShieldCheck, label: "Deadline provenance and escalation" },
 ];
 
 export function Landing() {
   return (
-    <div className="min-h-screen bg-paper text-ink">
-      {/* Top bar */}
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-[var(--space-page)] py-5">
-        <div className="flex items-center gap-3">
-          <div className="grid size-9 place-items-center rounded-[var(--radius-control)] bg-ink font-semibold text-white">
-            EL
-          </div>
-          <span className="font-serif text-lg">Enluka LexSuite</span>
-        </div>
-        <Link
-          href="/login"
-          className="rounded-[var(--radius-control)] border border-line px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          Sign in
-        </Link>
-      </header>
+    <main className="min-h-screen bg-[var(--paper)]">
+      <SiteHeader dark />
 
-      {/* Hero */}
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-[var(--space-page)] py-12 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand">
-            UK legal-practice operating system
-          </p>
-          <h1 className="mt-3 max-w-xl font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
-            Run every matter with clarity, control and confidence.
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-muted-ink">
-            Enluka LexSuite brings matters, court deadlines, documents, client
-            communication and financial control into one calm, auditable workspace.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/login"
-              className="rounded-[var(--radius-control)] bg-brand px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/request-demo"
-              className="rounded-[var(--radius-control)] border border-line px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              Request a demonstration
-            </Link>
-          </div>
-          <p className="mt-6 max-w-md text-sm text-muted-ink">
-            Built with role-based access and tenant controls. UK GDPR-minded and
-            designed to support auditable legal operations.
-          </p>
-        </div>
-
-        {/* Original interface preview */}
-        <div className="lg:justify-self-end">
-          <MatterPulse
-            urgency="high"
-            nextDeadline="Fri 14 Aug, 4:00pm"
-            openTasks={6}
-            clientSentiment="attention"
-            wipPounds={18450}
-            canViewFinancials
-            unresolvedApprovals={2}
-            riskFlags={["Directions deadline unconfirmed", "Bundle generation failed"]}
+      {/* ================================ HERO =============================== */}
+      <section className="relative flex min-h-[92vh] items-center overflow-hidden bg-[var(--ink-950)]">
+        <div className="absolute inset-0 overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={IMG.hero}
+            alt=""
+            className="hero-photo h-full w-full object-cover opacity-55"
           />
+          <div className="absolute inset-0 bg-gradient-to-r from-[var(--ink-950)] via-[var(--ink-950)]/75 to-[var(--ink-950)]/30" />
+          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[var(--ink-950)] to-transparent" />
         </div>
-      </section>
 
-      {/* Platform overview */}
-      <section className="mx-auto max-w-6xl px-[var(--space-page)] py-12" aria-labelledby="overview-heading">
-        <h2 id="overview-heading" className="font-serif text-2xl">
-          One workspace for litigation-led practice
-        </h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          {capabilities.map((c) => {
-            const Icon = c.icon;
-            return (
-              <div key={c.title} className="rounded-[var(--radius-card)] border border-line bg-surface p-5">
-                <Icon className="size-5 text-brand" aria-hidden />
-                <h3 className="mt-3 font-medium text-ink">{c.title}</h3>
-                <p className="mt-1 text-sm text-muted-ink">{c.body}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Trust & compliance */}
-      <section className="border-y border-line bg-surface" aria-labelledby="trust-heading">
-        <div className="mx-auto max-w-6xl px-[var(--space-page)] py-12">
-          <div className="flex items-start gap-3">
-            <ShieldCheck className="mt-0.5 size-6 text-success" aria-hidden />
-            <div>
-              <h2 id="trust-heading" className="font-serif text-2xl">
-                Security and audit, by design
-              </h2>
-              <p className="mt-3 max-w-3xl text-muted-ink">
-                Every material action can be recorded in an immutable audit trail.
-                Access is governed by role-based permissions and per-firm tenant
-                isolation. Enluka LexSuite is designed to support auditable legal
-                operations; legal accounting, AML/KYC and SRA controls require
-                specialist review and configuration before live use.
+        <div className="relative mx-auto grid w-full max-w-7xl items-center gap-14 px-6 pb-20 pt-32 lg:grid-cols-[1.1fr_.9fr]">
+          <div>
+            <Reveal>
+              <p className="font-data text-xs uppercase tracking-[.24em] text-[var(--brass-300)]">
+                UK legal-practice operating system
               </p>
-              <ul className="mt-4 grid gap-2 text-sm text-ink sm:grid-cols-2">
-                <li className="flex items-center gap-2"><ScrollText className="size-4 text-brand" aria-hidden /> Role-based access controls</li>
-                <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-brand" aria-hidden /> Per-firm tenant isolation</li>
-                <li className="flex items-center gap-2"><ScrollText className="size-4 text-brand" aria-hidden /> Auditable action history</li>
-                <li className="flex items-center gap-2"><CalendarClock className="size-4 text-brand" aria-hidden /> Deadline provenance and escalation</li>
-              </ul>
-            </div>
+              <div className="docket-rule mt-4" />
+            </Reveal>
+            <Reveal delay={1}>
+              <h1 className="mt-7 max-w-2xl text-5xl leading-[1.06] text-white sm:text-6xl lg:text-7xl">
+                Run every matter with <RotatingWord />.
+              </h1>
+            </Reveal>
+            <Reveal delay={2}>
+              <p className="mt-7 max-w-xl text-lg leading-8 text-white/70">
+                Enluka LexSuite brings matters, court deadlines, documents,
+                client communication and financial control into one calm,
+                auditable workspace built for litigation-led practice.
+              </p>
+            </Reveal>
+            <Reveal delay={3}>
+              <div className="mt-9 flex flex-wrap gap-4">
+                <Link
+                  href="/request-demo"
+                  className="group inline-flex items-center gap-2 rounded-[var(--radius-control)] bg-[var(--brass-500)] px-6 py-3.5 font-semibold text-[var(--ink-950)] transition hover:bg-[var(--brass-300)]"
+                >
+                  Request a demonstration
+                  <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+                </Link>
+                <Link
+                  href="/login"
+                  className="rounded-[var(--radius-control)] border border-white/25 px-6 py-3.5 font-medium text-white transition hover:border-[var(--brass-300)] hover:text-[var(--brass-300)]"
+                >
+                  Sign in
+                </Link>
+              </div>
+              <p className="mt-6 text-sm text-white/45">
+                Built with role-based access and tenant controls. UK GDPR-minded
+                and designed to support auditable legal operations.
+              </p>
+            </Reveal>
           </div>
+
+          <Reveal delay={2} className="hidden justify-self-end lg:block">
+            <MatterPulseCard />
+          </Reveal>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-line bg-surface text-sm text-muted-ink">
-        <div className="mx-auto grid max-w-6xl gap-8 px-[var(--space-page)] py-12 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <div className="flex items-center gap-2 text-ink">
-              <div className="grid size-7 place-items-center rounded-[var(--radius-control)] bg-ink text-xs font-semibold text-white">EL</div>
-              <span className="font-serif">Enluka LexSuite</span>
+      {/* ============================ STATS BAND ============================= */}
+      <section className="border-b border-[var(--line)] bg-[var(--surface)]">
+        <div className="mx-auto grid max-w-7xl gap-8 px-6 py-14 sm:grid-cols-3">
+          {[
+            { end: 12000, suffix: "+", label: "Deadlines monitored with provenance" },
+            { end: 98, suffix: "%", label: "Bundles generated without manual repagination" },
+            { end: 40, suffix: "%", label: "Less time lost to matter administration" },
+          ].map((s, i) => (
+            <Reveal key={s.label} delay={(i % 3) as 0 | 1 | 2}>
+              <div className="border-l-2 border-[var(--brass-500)] pl-5">
+                <div className="font-data text-4xl font-medium text-[var(--ink-950)]">
+                  <CountUp end={s.end} suffix={s.suffix} />
+                </div>
+                <p className="mt-2 text-sm text-[var(--ink-800)]/70">{s.label}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+        <p className="mx-auto max-w-7xl px-6 pb-6 text-xs text-[var(--ink-800)]/40">
+          Illustrative programme metrics. Replace with verified figures before launch.
+        </p>
+      </section>
+
+      {/* ============================== PLATFORM ============================= */}
+      <section id="platform" className="mx-auto max-w-7xl px-6 py-24">
+        <Reveal>
+          <p className="font-data text-xs uppercase tracking-[.24em] text-[var(--brand-700)]">Platform</p>
+          <div className="docket-rule mt-4" />
+          <h2 className="mt-6 max-w-2xl text-4xl leading-tight sm:text-5xl">
+            One workspace for litigation-led practice
+          </h2>
+        </Reveal>
+
+        <div className="mt-14 grid gap-6 md:grid-cols-2">
+          {FEATURES.map((f, i) => (
+            <Reveal key={f.title} delay={(i % 2) as 0 | 1}>
+              <div className="group h-full rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-8 transition duration-300 hover:-translate-y-1 hover:border-[var(--brass-500)]/50 hover:shadow-[var(--shadow-soft)]">
+                <div className="grid size-12 place-items-center rounded-xl bg-[var(--ink-950)] text-[var(--brass-300)] transition group-hover:bg-[var(--mahogany-700)]">
+                  <f.icon className="size-5" />
+                </div>
+                <h3 className="mt-6 text-2xl">{f.title}</h3>
+                <p className="mt-3 leading-7 text-[var(--ink-800)]/75">{f.body}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ======================= EDITORIAL IMAGE SPLIT ======================= */}
+      <section className="bg-[var(--ink-950)] text-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 py-24 lg:grid-cols-2">
+          <Reveal>
+            <div className="relative">
+              <div className="overflow-hidden rounded-[var(--radius-card)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={IMG.chambers}
+                  alt="A chambers desk with counsel's working papers"
+                  className="aspect-[4/5] w-full object-cover transition duration-700 hover:scale-105"
+                />
+              </div>
+              <div className="absolute -bottom-4 -right-4 -z-10 h-full w-full rounded-[var(--radius-card)] border border-[var(--brass-500)]/60" />
             </div>
-            <p className="mt-3 max-w-xs">
-              A UK legal-practice operating system for litigation-led firms — matters, deadlines,
-              documents and client care in one auditable workspace.
+          </Reveal>
+          <Reveal delay={1}>
+            <p className="font-data text-xs uppercase tracking-[.24em] text-[var(--brass-300)]">
+              Built for how practice actually works
             </p>
-          </div>
-          <div>
-            <h3 className="font-medium text-ink">Product</h3>
-            <ul className="mt-3 space-y-2">
-              <li><Link href="/request-demo" className="hover:text-ink">Request a demonstration</Link></li>
-              <li><Link href="/login" className="hover:text-ink">Sign in</Link></li>
-              <li><Link href="/register" className="hover:text-ink">Register your firm</Link></li>
+            <div className="docket-rule mt-4" />
+            <h2 className="mt-6 text-4xl leading-tight text-white sm:text-5xl">
+              The rigour of chambers. The pace of modern operations.
+            </h2>
+            <p className="mt-6 max-w-lg leading-8 text-white/70">
+              LexSuite shows priorities, not merely totals. Complex legal detail
+              appears when it is needed, provenance sits beside every extracted
+              fact, and status is stated in plain language rather than colour
+              alone. Destructive and financial actions stay reviewable, and
+              reversible where the law permits.
+            </p>
+            <ul className="mt-8 space-y-4 text-white/85">
+              {[
+                "Role-based Today view with a governed work queue",
+                "Deadline validation studio with escalation tiers",
+                "Client 360 timeline with consent centre",
+              ].map((x) => (
+                <li key={x} className="flex items-start gap-3">
+                  <span className="mt-2 size-1.5 rounded-full bg-[var(--brass-300)]" />
+                  <span>{x}</span>
+                </li>
+              ))}
             </ul>
-          </div>
-          <div>
-            <h3 className="font-medium text-ink">Company</h3>
-            <ul className="mt-3 space-y-2">
-              <li><Link href="/privacy" className="hover:text-ink">Privacy</Link></li>
-              <li><Link href="/terms" className="hover:text-ink">Terms</Link></li>
-              <li><Link href="/accessibility" className="hover:text-ink">Accessibility</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="font-medium text-ink">Contact</h3>
-            <ul className="mt-3 space-y-2">
-              <li><a href="mailto:admin@enluka.org.uk" className="hover:text-ink">admin@enluka.org.uk</a></li>
-              <li>+44 (0)20 3695 0000</li>
-              <li className="not-italic">
-                Enluka Ltd<br />
-                86–90 Paul Street<br />
-                London EC2A 4NE<br />
-                United Kingdom
-              </li>
-            </ul>
-          </div>
+          </Reveal>
         </div>
-        <div className="border-t border-line">
-          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-[var(--space-page)] py-5 sm:flex-row sm:items-center">
-            <span>&copy; {new Date().getFullYear()} Enluka Ltd. All rights reserved.</span>
-            <span>Registered in England &amp; Wales. UK GDPR-minded, audit-ready.</span>
-          </div>
+      </section>
+
+      {/* ============================== SECURITY ============================= */}
+      <section id="security" className="mx-auto max-w-7xl px-6 py-24">
+        <div className="grid items-start gap-14 lg:grid-cols-[1fr_1.1fr]">
+          <Reveal>
+            <p className="font-data text-xs uppercase tracking-[.24em] text-[var(--brand-700)]">Trust</p>
+            <div className="docket-rule mt-4" />
+            <h2 className="mt-6 text-4xl leading-tight sm:text-5xl">Security and audit, by design</h2>
+            <p className="mt-6 max-w-md leading-8 text-[var(--ink-800)]/75">
+              Every material action can be recorded in an immutable audit trail.
+              Access is governed by role-based permissions and per-firm tenant
+              isolation. Legal accounting, AML and KYC and SRA controls require
+              specialist review and configuration before live use.
+            </p>
+          </Reveal>
+          <Reveal delay={1}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {SECURITY_POINTS.map((p) => (
+                <div
+                  key={p.label}
+                  className="flex items-center gap-4 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-5"
+                >
+                  <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--brand-700)]/10 text-[var(--brand-700)]">
+                    <p.icon className="size-5" />
+                  </div>
+                  <span className="font-medium">{p.label}</span>
+                </div>
+              ))}
+            </div>
+          </Reveal>
         </div>
-      </footer>
-    </div>
+      </section>
+
+      {/* =============================== QUOTE =============================== */}
+      <section className="border-y border-[var(--line)] bg-[var(--surface)]">
+        <div className="mx-auto max-w-4xl px-6 py-20 text-center">
+          <Reveal>
+            <div className="docket-rule mx-auto" />
+            <blockquote className="mt-8 text-3xl leading-snug sm:text-4xl">
+              &ldquo;We stopped chasing deadlines across spreadsheets and inboxes.
+              LexSuite tells us what needs attention before it becomes urgent.&rdquo;
+            </blockquote>
+            <p className="font-data mt-6 text-sm uppercase tracking-[.18em] text-[var(--ink-800)]/60">
+              Practice director, pilot firm · illustrative quote for demonstration
+            </p>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ============================= FINAL CTA ============================= */}
+      <section className="relative overflow-hidden bg-[var(--mahogany-900)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={IMG.signing} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[var(--mahogany-900)]/60 to-[var(--ink-950)]/90" />
+        <div className="relative mx-auto max-w-4xl px-6 py-24 text-center text-white">
+          <Reveal>
+            <h2 className="text-4xl leading-tight sm:text-5xl">
+              Bring order to every matter.
+            </h2>
+            <p className="mx-auto mt-5 max-w-xl leading-7 text-white/70">
+              See LexSuite against your own workflows in a 30 minute
+              demonstration, shaped around your practice areas.
+            </p>
+            <div className="mt-9 flex flex-wrap justify-center gap-4">
+              <Link
+                href="/request-demo"
+                className="rounded-[var(--radius-control)] bg-[var(--brass-500)] px-7 py-3.5 font-semibold text-[var(--ink-950)] transition hover:bg-[var(--brass-300)]"
+              >
+                Request a demonstration
+              </Link>
+              <Link
+                href="/register"
+                className="rounded-[var(--radius-control)] border border-white/30 px-7 py-3.5 font-medium text-white transition hover:border-[var(--brass-300)] hover:text-[var(--brass-300)]"
+              >
+                Create your firm account
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <SiteFooter />
+    </main>
   );
 }
