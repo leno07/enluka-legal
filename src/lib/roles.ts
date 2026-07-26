@@ -1,6 +1,7 @@
 import { Role } from "@prisma/client";
 
 export const ROLE_HIERARCHY: Record<Role, number> = {
+  CLIENT: 0,
   PARALEGAL: 1,
   TRAINEE: 2,
   SOLICITOR: 3,
@@ -12,6 +13,7 @@ export const ROLE_HIERARCHY: Record<Role, number> = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
+  CLIENT: "Client",
   PARALEGAL: "Paralegal",
   TRAINEE: "Trainee",
   SOLICITOR: "Solicitor",

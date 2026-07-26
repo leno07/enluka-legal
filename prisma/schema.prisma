@@ -11,6 +11,7 @@ datasource db {
 // ============================================================
 
 enum Role {
+  CLIENT
   PARALEGAL
   TRAINEE
   SOLICITOR
@@ -176,6 +177,7 @@ model User {
   lastName     String    @map("last_name")
   role         Role      @default(PARALEGAL)
   supervisorId String?   @map("supervisor_id")
+  contactId    String?   @map("contact_id")
   isActive     Boolean   @default(true) @map("is_active")
   lastLoginAt  DateTime? @map("last_login_at")
   createdAt    DateTime  @default(now()) @map("created_at")
@@ -184,6 +186,7 @@ model User {
   firm                  Firm                @relation(fields: [firmId], references: [id])
   supervisor            User?               @relation("SupervisorRelation", fields: [supervisorId], references: [id])
   supervisees           User[]              @relation("SupervisorRelation")
+  portalContact         Contact?            @relation("ContactPortalUser", fields: [contactId], references: [id])
   refreshTokens         RefreshToken[]
   matterAssignments     MatterAssignment[]
   ownedMatters          Matter[]            @relation("MatterOwner")
@@ -619,12 +622,15 @@ model Contact {
   email            String?
   phone            String?
   address          Json?
+  dateOfBirth      DateTime?   @map("date_of_birth")
+  smsConsent       Boolean     @default(false) @map("sms_consent")
   archivedAt       DateTime?   @map("archived_at")
   createdAt        DateTime    @default(now()) @map("created_at")
   updatedAt        DateTime    @updatedAt @map("updated_at")
 
-  firm    Firm     @relation(fields: [firmId], references: [id])
-  matters Matter[]
+  firm        Firm     @relation(fields: [firmId], references: [id])
+  matters     Matter[]
+  portalUsers User[]   @relation("ContactPortalUser")
 
   @@index([firmId, displayName])
   @@index([firmId, email])

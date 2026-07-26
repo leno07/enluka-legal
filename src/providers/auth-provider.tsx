@@ -104,7 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const data: LoginResponse = await res.json();
     setAuth(data);
-    router.push("/dashboard");
+    // Clients see only their own portal; firm users go to the dashboard.
+    router.push(data.user.role === "CLIENT" ? "/portal" : "/dashboard");
   };
 
   const register = async (data: {

@@ -178,22 +178,12 @@ export function SignInScreen() {
           </form>
 
           {audience === "team" && (
-            <>
-              <p className="mt-6 text-center text-sm text-[var(--ink-800)]/70">
-                New firm?{" "}
-                <Link href="/register" className="font-semibold text-[var(--brand-700)] hover:underline">
-                  Create your firm account
-                </Link>
-              </p>
-              <div className="mt-6 rounded-[var(--radius-control)] border border-dashed border-[var(--brass-500)]/40 bg-[var(--brass-500)]/5 p-4">
-                <p className="font-data text-[11px] uppercase tracking-[.14em] text-[var(--ink-800)]/60">Demonstration accounts</p>
-                <div className="mt-2 space-y-1 font-data text-xs text-[var(--ink-800)]/75">
-                  <p>admin@demo-legal.co.uk / Admin123!</p>
-                  <p>solicitor@demo-legal.co.uk / Solicitor123!</p>
-                  <p>paralegal@demo-legal.co.uk / Paralegal123!</p>
-                </div>
-              </div>
-            </>
+            <p className="mt-6 text-center text-sm text-[var(--ink-800)]/70">
+              New firm?{" "}
+              <Link href="/register" className="font-semibold text-[var(--brand-700)] hover:underline">
+                Create your firm account
+              </Link>
+            </p>
           )}
         </div>
       </section>
