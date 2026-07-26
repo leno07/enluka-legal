@@ -19,6 +19,7 @@ import {
   VersionBackfillArgError,
   type DocumentForBackfill,
 } from "../src/lib/document-lifecycle/backfill";
+import { assertStagingSafe, StagingGuardError } from "../src/lib/staging/environment";
 
 async function main() {
   let args;
@@ -102,6 +103,17 @@ async function main() {
   if (args.dryRun) {
     console.log("backfill: dry-run only — no changes written.");
     return;
+  }
+
+  // Writing requires an explicitly-confirmed staging environment (fails closed).
+  try {
+    assertStagingSafe();
+  } catch (err) {
+    if (err instanceof StagingGuardError) {
+      console.error(`backfill: ${err.message}`);
+      process.exit(3);
+    }
+    throw err;
   }
 
   // Apply: create version 1 for each planned document. Re-check the version count
