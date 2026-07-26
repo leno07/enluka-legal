@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { SiteHeader, SiteFooter } from "@/components/marketing/site-chrome";
 import { Reveal, CountUp } from "@/components/marketing/reveal";
@@ -18,7 +19,7 @@ import {
 
 const IMG = {
   hero: "/images/hero-library.svg",
-  chambers: "/images/chambers-desk.svg",
+  chambers: "/images/chambers-desk.png",
   signing: "/images/signing-counsel.svg",
 };
 
@@ -255,12 +256,13 @@ export function Landing() {
         <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 py-24 lg:grid-cols-2">
           <Reveal>
             <div className="relative">
-              <div className="overflow-hidden rounded-[var(--radius-card)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)]">
+                <Image
                   src={IMG.chambers}
-                  alt="A chambers desk with counsel's working papers"
-                  className="aspect-[4/5] w-full object-cover transition duration-700 hover:scale-105"
+                  alt="A legal team reviewing a matter at a desk, with scales of justice, law books and a laptop"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover transition duration-700 hover:scale-105"
                 />
               </div>
               <div className="absolute -bottom-4 -right-4 -z-10 h-full w-full rounded-[var(--radius-card)] border border-[var(--brass-500)]/60" />
