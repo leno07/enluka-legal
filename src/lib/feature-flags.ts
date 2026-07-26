@@ -19,6 +19,8 @@ export type FeatureFlagKey =
   | "matter_command_centre"
   | "client_360"
   | "document_workspace_v2"
+  | "document_versioning"
+  | "document_secure_sharing"
   | "async_bundle"
   | "deadline_intelligence"
   | "mobile_api_v1"
@@ -86,6 +88,21 @@ const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
     key: "document_workspace_v2",
     description: "Show the central Document Workspace at /documents.",
     envVar: "FEATURE_DOCUMENT_WORKSPACE_V2",
+    defaultEnabled: false,
+    clientSafe: true,
+  },
+  document_versioning: {
+    key: "document_versioning",
+    description:
+      "Show document version history, upload-new-version, restore and comparison.",
+    envVar: "FEATURE_DOCUMENT_VERSIONING",
+    defaultEnabled: false,
+    clientSafe: true,
+  },
+  document_secure_sharing: {
+    key: "document_secure_sharing",
+    description: "Show the secure, time-limited document sharing panel.",
+    envVar: "FEATURE_DOCUMENT_SECURE_SHARING",
     defaultEnabled: false,
     clientSafe: true,
   },
@@ -185,6 +202,29 @@ export function isFeatureEnabled(
 /** All registered flag keys (does not expose env values or configuration). */
 export function listFeatureFlagKeys(): FeatureFlagKey[] {
   return Object.keys(FLAG_REGISTRY) as FeatureFlagKey[];
+}
+
+/**
+ * Lifecycle capabilities are nested: versioning and secure sharing each require
+ * BOTH the new shell AND the document workspace, in addition to their own flag.
+ * They remain independently controllable (one can be on while the other is off).
+ * This composition NEVER weakens auth/permission/tenancy — those are enforced
+ * server-side regardless of any flag.
+ */
+export function isDocumentVersioningEnabled(context?: FeatureFlagContext): boolean {
+  return (
+    isFeatureEnabled("new_app_shell", context) &&
+    isFeatureEnabled("document_workspace_v2", context) &&
+    isFeatureEnabled("document_versioning", context)
+  );
+}
+
+export function isDocumentSecureSharingEnabled(context?: FeatureFlagContext): boolean {
+  return (
+    isFeatureEnabled("new_app_shell", context) &&
+    isFeatureEnabled("document_workspace_v2", context) &&
+    isFeatureEnabled("document_secure_sharing", context)
+  );
 }
 
 /**

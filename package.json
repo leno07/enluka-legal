@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "check": "npm run type-check && npm run test && npm run build",
     "backfill:matter-contacts": "tsx scripts/backfill-matter-contacts.ts",
+    "backfill:document-versions": "tsx scripts/backfill-document-versions.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",

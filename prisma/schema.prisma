@@ -55,6 +55,27 @@ enum BundleStatus {
   FAILED
 }
 
+// Document lifecycle (Milestone 2C2B). Additive — existing documents remain valid.
+enum DocumentVersionStatus {
+  ACTIVE
+  SUPERSEDED
+  QUARANTINED
+  DELETED
+}
+
+enum RetentionDisposition {
+  REVIEW
+  RETAIN
+  DESTROY
+  TRANSFER
+}
+
+enum DocumentShareStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
 enum NotificationType {
   DEADLINE_REMINDER
   ESCALATION
@@ -149,21 +170,25 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  firm                 Firm               @relation(fields: [firmId], references: [id])
-  supervisor           User?              @relation("SupervisorRelation", fields: [supervisorId], references: [id])
-  supervisees          User[]             @relation("SupervisorRelation")
-  refreshTokens        RefreshToken[]
-  matterAssignments    MatterAssignment[]
-  ownedMatters         Matter[]           @relation("MatterOwner")
-  managedMatters       Matter[]           @relation("MatterManager")
-  partneredMatters     Matter[]           @relation("MatterPartner")
-  clientPartnerMatters Matter[]           @relation("ClientPartner")
-  ownedKeyDates        KeyDate[]
-  notifications        Notification[]
-  acknowledgements     Acknowledgement[]
-  auditLogs            AuditLog[]         @relation("AuditUser")
-  uploadedDocuments    Document[]
-  createdBundles       Bundle[]
+  firm                  Firm                @relation(fields: [firmId], references: [id])
+  supervisor            User?               @relation("SupervisorRelation", fields: [supervisorId], references: [id])
+  supervisees           User[]              @relation("SupervisorRelation")
+  refreshTokens         RefreshToken[]
+  matterAssignments     MatterAssignment[]
+  ownedMatters          Matter[]            @relation("MatterOwner")
+  managedMatters        Matter[]            @relation("MatterManager")
+  partneredMatters      Matter[]            @relation("MatterPartner")
+  clientPartnerMatters  Matter[]            @relation("ClientPartner")
+  ownedKeyDates         KeyDate[]
+  notifications         Notification[]
+  acknowledgements      Acknowledgement[]
+  auditLogs             AuditLog[]          @relation("AuditUser")
+  uploadedDocuments     Document[]
+  createdBundles        Bundle[]
+  documentVersions      DocumentVersion[]   @relation("DocumentVersionUploader")
+  documentLegalHolds    DocumentRetention[] @relation("DocumentRetentionLegalHoldBy")
+  createdDocumentShares DocumentShare[]     @relation("DocumentShareCreatedBy")
+  revokedDocumentShares DocumentShare[]     @relation("DocumentShareRevokedBy")
 
   @@index([firmId])
   @@index([email])
@@ -326,10 +351,13 @@ model Document {
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
 
-  matter          Matter           @relation(fields: [matterId], references: [id], onDelete: Cascade)
-  uploader        User             @relation(fields: [uploadedBy], references: [id])
+  matter          Matter             @relation(fields: [matterId], references: [id], onDelete: Cascade)
+  uploader        User               @relation(fields: [uploadedBy], references: [id])
   directions      Direction[]
   bundleDocuments BundleDocument[]
+  versions        DocumentVersion[]
+  retention       DocumentRetention?
+  shares          DocumentShare[]
 
   @@index([matterId])
   @@index([storageKey])
@@ -591,4 +619,84 @@ model Contact {
   @@index([firmId, email])
   @@index([firmId, archivedAt])
   @@map("contacts")
+}
+
+// ============================================================
+// DOCUMENT LIFECYCLE (Milestone 2C2B)
+// Additive controlled lifecycle: versions (new key per version, never an
+// overwrite), retention/legal-hold metadata (review-only; hold blocks
+// destruction) and hash-only, time-limited secure shares. Firm ownership is
+// stored directly (firm_id) AND enforced through the parent document/matter.
+// ============================================================
+
+model DocumentVersion {
+  id               String                @id @default(cuid())
+  firmId           String                @map("firm_id")
+  documentId       String                @map("document_id")
+  versionNumber    Int                   @map("version_number")
+  storageKey       String                @map("storage_key")
+  bucket           String                @default("documents")
+  originalFileName String                @map("original_file_name")
+  mimeType         String                @map("mime_type")
+  sizeBytes        Int?                  @map("size_bytes")
+  checksum         String?               @map("checksum")
+  status           DocumentVersionStatus @default(ACTIVE)
+  note             String?
+  uploadedById     String?               @map("uploaded_by_id")
+  createdAt        DateTime              @default(now()) @map("created_at")
+
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  uploadedBy User?    @relation("DocumentVersionUploader", fields: [uploadedById], references: [id])
+
+  @@unique([documentId, versionNumber])
+  @@index([firmId, documentId, createdAt])
+  @@index([documentId, status])
+  @@map("document_versions")
+}
+
+model DocumentRetention {
+  id               String               @id @default(cuid())
+  firmId           String               @map("firm_id")
+  documentId       String               @unique @map("document_id")
+  classification   String
+  reviewAt         DateTime?            @map("review_at")
+  disposition      RetentionDisposition @default(REVIEW)
+  reviewNote       String?              @map("review_note")
+  legalHold        Boolean              @default(false) @map("legal_hold")
+  legalHoldReason  String?              @map("legal_hold_reason")
+  legalHoldSetAt   DateTime?            @map("legal_hold_set_at")
+  legalHoldSetById String?              @map("legal_hold_set_by_id")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+
+  document       Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  legalHoldSetBy User?    @relation("DocumentRetentionLegalHoldBy", fields: [legalHoldSetById], references: [id])
+
+  @@index([firmId, reviewAt])
+  @@index([firmId, legalHold])
+  @@map("document_retention")
+}
+
+model DocumentShare {
+  id                 String              @id @default(cuid())
+  firmId             String              @map("firm_id")
+  documentId         String              @map("document_id")
+  tokenHash          String              @unique @map("token_hash")
+  status             DocumentShareStatus @default(ACTIVE)
+  expiresAt          DateTime            @map("expires_at")
+  maximumDownloads   Int?                @map("maximum_downloads")
+  downloadCount      Int                 @default(0) @map("download_count")
+  recipientEmailHash String?             @map("recipient_email_hash")
+  note               String?
+  createdById        String              @map("created_by_id")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  revokedAt          DateTime?           @map("revoked_at")
+  revokedById        String?             @map("revoked_by_id")
+
+  document  Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  createdBy User     @relation("DocumentShareCreatedBy", fields: [createdById], references: [id])
+  revokedBy User?    @relation("DocumentShareRevokedBy", fields: [revokedById], references: [id])
+
+  @@index([firmId, documentId, status])
+  @@index([expiresAt, status])
+  @@map("document_shares")
 }

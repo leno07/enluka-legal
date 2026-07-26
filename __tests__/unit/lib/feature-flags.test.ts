@@ -6,6 +6,8 @@ import {
   parseBooleanEnv,
   registerFeatureFlagProvider,
   __resetFeatureFlagProviders,
+  isDocumentVersioningEnabled,
+  isDocumentSecureSharingEnabled,
   type FeatureFlagKey,
 } from "@/lib/feature-flags";
 
@@ -18,6 +20,8 @@ const ENV_KEYS = [
   "FEATURE_MATTER_COMMAND_CENTRE",
   "FEATURE_CLIENT_360",
   "FEATURE_DOCUMENT_WORKSPACE_V2",
+  "FEATURE_DOCUMENT_VERSIONING",
+  "FEATURE_DOCUMENT_SECURE_SHARING",
   "FEATURE_ASYNC_BUNDLE",
   "FEATURE_DEADLINE_INTELLIGENCE",
   "FEATURE_MOBILE_API_V1",
@@ -115,6 +119,60 @@ describe("isFeatureEnabled — safety", () => {
     expect(isFeatureEnabled("document_workspace_v2")).toBe(true);
     // Independent of client_360.
     expect(isFeatureEnabled("client_360")).toBe(false);
+  });
+});
+
+describe("2C2B lifecycle flags (versioning + secure sharing)", () => {
+  const enableParents = () => {
+    process.env.FEATURE_NEW_APP_SHELL = "on";
+    process.env.FEATURE_DOCUMENT_WORKSPACE_V2 = "on";
+  };
+
+  it("defaults both new flags OFF and parses their env values", () => {
+    expect(isFeatureEnabled("document_versioning")).toBe(false);
+    expect(isFeatureEnabled("document_secure_sharing")).toBe(false);
+    process.env.FEATURE_DOCUMENT_VERSIONING = "on";
+    process.env.FEATURE_DOCUMENT_SECURE_SHARING = "1";
+    expect(isFeatureEnabled("document_versioning")).toBe(true);
+    expect(isFeatureEnabled("document_secure_sharing")).toBe(true);
+  });
+
+  it("requires BOTH new_app_shell AND document_workspace_v2 for versioning", () => {
+    process.env.FEATURE_DOCUMENT_VERSIONING = "on";
+    // Parents off → composed capability stays off.
+    expect(isDocumentVersioningEnabled()).toBe(false);
+    process.env.FEATURE_NEW_APP_SHELL = "on";
+    expect(isDocumentVersioningEnabled()).toBe(false); // workspace still off
+    process.env.FEATURE_DOCUMENT_WORKSPACE_V2 = "on";
+    expect(isDocumentVersioningEnabled()).toBe(true);
+  });
+
+  it("requires BOTH parents for secure sharing", () => {
+    process.env.FEATURE_DOCUMENT_SECURE_SHARING = "on";
+    expect(isDocumentSecureSharingEnabled()).toBe(false);
+    enableParents();
+    expect(isDocumentSecureSharingEnabled()).toBe(true);
+  });
+
+  it("keeps versioning and secure sharing independently controllable", () => {
+    enableParents();
+    process.env.FEATURE_DOCUMENT_VERSIONING = "on";
+    expect(isDocumentVersioningEnabled()).toBe(true);
+    expect(isDocumentSecureSharingEnabled()).toBe(false);
+  });
+
+  it("with parents off, both composed capabilities preserve the 2C2A experience (off)", () => {
+    process.env.FEATURE_DOCUMENT_VERSIONING = "on";
+    process.env.FEATURE_DOCUMENT_SECURE_SHARING = "on";
+    expect(isDocumentVersioningEnabled()).toBe(false);
+    expect(isDocumentSecureSharingEnabled()).toBe(false);
+  });
+
+  it("exposes both flags in the client-safe representation (booleans only)", () => {
+    const safe = getClientSafeFlags();
+    expect(safe.document_versioning).toBe(false);
+    expect(safe.document_secure_sharing).toBe(false);
+    expect(typeof safe.document_versioning).toBe("boolean");
   });
 });
 
