@@ -2,6 +2,12 @@ import type { PrismaClient, Prisma } from "@prisma/client";
 import type { TenantContext } from "../tenant-context";
 import { documentCapabilities, formatBytes } from "../document-workspace/security";
 import { generateVersionStorageKey } from "./keys";
+import {
+  initialScanStatus,
+  orchestrateScan,
+  toScanStatus,
+  type MalwareScanner,
+} from "./malware-scan";
 import type { DocumentVersionHistoryVM, DocumentVersionVM } from "./types";
 
 /**
@@ -151,6 +157,9 @@ export async function createVersionUploadIntent(
           mimeType: input.mimeType,
           sizeBytes: input.fileSize,
           status: "QUARANTINED", // promoted to ACTIVE on completeVersionUpload
+          // When scanning is enabled, the object starts PENDING (blocked until a
+          // CLEAN result); otherwise SKIPPED (unchanged legacy behaviour).
+          scanStatus: initialScanStatus(),
           note: input.note ?? null,
           uploadedById: deps.ctx.userId,
         },
@@ -298,7 +307,13 @@ export async function resolveVersionForDownload(
   deps: VersionDeps,
   documentId: string,
   versionId: string,
-): Promise<{ storageKey: string; bucket: string; fileName: string; mimeType: string } | null> {
+): Promise<{
+  storageKey: string;
+  bucket: string;
+  fileName: string;
+  mimeType: string;
+  scanStatus: import("@prisma/client").DocumentScanStatus;
+} | null> {
   const version = await deps.db.documentVersion.findFirst({
     where: {
       id: versionId,
@@ -307,7 +322,7 @@ export async function resolveVersionForDownload(
       document: { matter: { firmId: deps.ctx.firmId } },
       status: { not: "DELETED" },
     },
-    select: { storageKey: true, bucket: true, originalFileName: true, mimeType: true },
+    select: { storageKey: true, bucket: true, originalFileName: true, mimeType: true, scanStatus: true },
   });
   if (!version) return null;
   return {
@@ -315,5 +330,43 @@ export async function resolveVersionForDownload(
     bucket: version.bucket,
     fileName: version.originalFileName,
     mimeType: version.mimeType,
+    scanStatus: version.scanStatus,
   };
+}
+
+/**
+ * Scan a version's object and persist the outcome. Firm-scoped. Runs the injected
+ * scanner (fail-closed), then records `scanStatus`/`scanReference`/`scannedAt`.
+ * Returns the persisted status, or null for a cross-firm/missing version.
+ */
+export async function scanVersion(
+  deps: VersionDeps,
+  documentId: string,
+  versionId: string,
+  scanner: MalwareScanner,
+  getBytes: (bucket: string, key: string) => Promise<Buffer>,
+): Promise<import("@prisma/client").DocumentScanStatus | null> {
+  const version = await deps.db.documentVersion.findFirst({
+    where: { id: versionId, documentId, firmId: deps.ctx.firmId },
+    select: { storageKey: true, bucket: true, sizeBytes: true },
+  });
+  if (!version) return null;
+
+  const result = await orchestrateScan(scanner, {
+    bucket: version.bucket,
+    storageKey: version.storageKey,
+    sizeBytes: version.sizeBytes ?? undefined,
+    getBytes: () => getBytes(version.bucket, version.storageKey),
+  });
+  const status = toScanStatus(result);
+
+  await deps.db.documentVersion.update({
+    where: { id: versionId },
+    data: {
+      scanStatus: status,
+      scanReference: result.providerReference ?? null,
+      scannedAt: new Date(result.scannedAt),
+    },
+  });
+  return status;
 }

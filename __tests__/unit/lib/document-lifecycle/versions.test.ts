@@ -6,7 +6,9 @@ import {
   createVersionUploadIntent,
   restoreVersion,
   resolveVersionForDownload,
+  scanVersion,
 } from "@/lib/document-lifecycle/versions";
+import type { MalwareScanner } from "@/lib/document-lifecycle/malware-scan";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -165,5 +167,33 @@ describe("resolveVersionForDownload (server-only)", () => {
   it("returns null when not found", async () => {
     const { db } = makeDb({ targetVersion: null });
     expect(await resolveVersionForDownload({ db, ctx: ctx() }, "d1", "v1")).toBeNull();
+  });
+});
+
+describe("scanVersion", () => {
+  const infectedScanner: MalwareScanner = {
+    name: "test",
+    scan: async () => ({ status: "infected", providerReference: "Eicar-Test", scannedAt: "2026-07-26T00:00:00.000Z" }),
+  };
+
+  it("persists the scan outcome (fail-closed for infected) and records a reference", async () => {
+    const { db, calls } = makeDb({
+      targetVersion: { storageKey: "k", bucket: "documents", sizeBytes: 10 },
+    });
+    const status = await scanVersion(
+      { db, ctx: ctx() },
+      "d1",
+      "v1",
+      infectedScanner,
+      async () => Buffer.from("x"),
+    );
+    expect(status).toBe("INFECTED");
+    expect(calls.updates[0].data.scanStatus).toBe("INFECTED");
+    expect(calls.updates[0].data.scanReference).toBe("Eicar-Test");
+  });
+
+  it("returns null for a cross-firm/missing version", async () => {
+    const { db } = makeDb({ targetVersion: null });
+    expect(await scanVersion({ db, ctx: ctx() }, "d1", "v1", infectedScanner, async () => Buffer.from("x"))).toBeNull();
   });
 });

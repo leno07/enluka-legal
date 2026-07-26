@@ -76,6 +76,17 @@ enum DocumentShareStatus {
   EXPIRED
 }
 
+// Malware-scan lifecycle for a stored object (Milestone 2D). SKIPPED is the safe
+// default so existing versions remain accessible when scanning is not configured;
+// PENDING/INFECTED/ERROR block access when scanning IS enabled (fail closed).
+enum DocumentScanStatus {
+  PENDING
+  CLEAN
+  INFECTED
+  ERROR
+  SKIPPED
+}
+
 enum NotificationType {
   DEADLINE_REMINDER
   ESCALATION
@@ -641,6 +652,9 @@ model DocumentVersion {
   sizeBytes        Int?                  @map("size_bytes")
   checksum         String?               @map("checksum")
   status           DocumentVersionStatus @default(ACTIVE)
+  scanStatus       DocumentScanStatus    @default(SKIPPED) @map("scan_status")
+  scanReference    String?               @map("scan_reference")
+  scannedAt        DateTime?             @map("scanned_at")
   note             String?
   uploadedById     String?               @map("uploaded_by_id")
   createdAt        DateTime              @default(now()) @map("created_at")

@@ -13,6 +13,8 @@ const schema = readFileSync(join(ROOT, "prisma", "schema.prisma"), "utf8");
 const migrationsDir = join(ROOT, "prisma", "migrations");
 const lifecycleDir = readdirSync(migrationsDir).find((d) => d.includes("add_document_lifecycle_controls"));
 const migration = readFileSync(join(migrationsDir, lifecycleDir!, "migration.sql"), "utf8");
+const scanDir = readdirSync(migrationsDir).find((d) => d.includes("add_document_scan_status"));
+const scanMigration = readFileSync(join(migrationsDir, scanDir!, "migration.sql"), "utf8");
 
 describe("schema — lifecycle models and enums", () => {
   it("defines the lifecycle enums", () => {
@@ -77,5 +79,27 @@ describe("migration — additive and non-destructive", () => {
 
   it("does not alter or drop any existing documents column", () => {
     expect(migration).not.toMatch(/ALTER TABLE "documents"[\s\S]*DROP/i);
+  });
+});
+
+describe("scan-status migration (Milestone 2D) — additive and safe", () => {
+  it("adds the scan enum and columns with a safe default", () => {
+    expect(scanMigration).toContain('CREATE TYPE "DocumentScanStatus"');
+    expect(scanMigration).toMatch(/ADD COLUMN\s+"scan_status"[\s\S]*DEFAULT 'SKIPPED'/);
+    expect(scanMigration).toMatch(/ADD COLUMN\s+"scan_reference"/);
+    expect(scanMigration).toMatch(/ADD COLUMN\s+"scanned_at"/);
+  });
+
+  it("contains no destructive statements", () => {
+    expect(scanMigration).not.toMatch(/DROP TABLE/i);
+    expect(scanMigration).not.toMatch(/DROP COLUMN/i);
+    expect(scanMigration).not.toMatch(/TRUNCATE/i);
+    expect(scanMigration).not.toMatch(/^\s*DELETE\s+FROM/im);
+  });
+
+  it("schema keeps scanStatus defaulting to SKIPPED (existing rows remain accessible)", () => {
+    const block = schema.slice(schema.indexOf("model DocumentVersion "));
+    const body = block.slice(0, block.indexOf("@@map"));
+    expect(body).toMatch(/scanStatus\s+DocumentScanStatus\s+@default\(SKIPPED\)/);
   });
 });

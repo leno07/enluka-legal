@@ -11,6 +11,7 @@ import {
   safeContentDisposition,
 } from "@/lib/document-workspace/security";
 import { resolveVersionForDownload } from "@/lib/document-lifecycle/versions";
+import { isMalwareScanningEnabled, canServeScanStatus } from "@/lib/document-lifecycle/malware-scan";
 
 /** GET /api/documents/[documentId]/versions/[versionId]/download — signed URL. */
 export async function GET(
@@ -31,6 +32,15 @@ export async function GET(
     const version = await resolveVersionForDownload({ db: prisma, ctx }, documentId, versionId);
     if (!version) {
       return NextResponse.json({ error: "Version not found", code: "NOT_FOUND" }, { status: 404 });
+    }
+
+    // When malware scanning is enabled, an object that is not CLEAN (or SKIPPED)
+    // is never served — fail closed for PENDING/INFECTED/ERROR.
+    if (isMalwareScanningEnabled() && !canServeScanStatus(version.scanStatus)) {
+      return NextResponse.json(
+        { error: "This file is not yet available for download", code: "SCAN_PENDING" },
+        { status: 409 },
+      );
     }
     const requestedPreview = req.nextUrl.searchParams.get("mode") === "preview";
     const inline = requestedPreview && isSafeInlinePreview(version.mimeType);
