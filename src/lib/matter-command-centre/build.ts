@@ -102,7 +102,7 @@ export async function buildMatterCommandCentre(
       label: `Key date overdue: ${k.title}`,
       detail: dueLabel(k.dueDate, now),
       tone: "danger",
-      href: `/matters/${matterId}?tab=key-dates`,
+      href: `/matters/${matterId}/key-dates`,
     });
   }
   for (const d of unconfirmedDirections.slice(0, 3)) {
@@ -133,7 +133,7 @@ export async function buildMatterCommandCentre(
 
   // --- Risks ----------------------------------------------------------------
   const risks: MatterActionVM[] = [];
-  if (overdueKeyDates.length) risks.push({ id: "r-overdue-kd", label: `${overdueKeyDates.length} key date(s) overdue`, tone: "danger", href: `/matters/${matterId}?tab=key-dates` });
+  if (overdueKeyDates.length) risks.push({ id: "r-overdue-kd", label: `${overdueKeyDates.length} key date(s) overdue`, tone: "danger", href: `/matters/${matterId}/key-dates` });
   if (unconfirmedDirections.length) risks.push({ id: "r-unconfirmed", label: `${unconfirmedDirections.length} direction(s) awaiting confirmation`, tone: "warning", href: `/matters/${matterId}/directions` });
   if (failedBundles.length) risks.push({ id: "r-bundle", label: `${failedBundles.length} bundle(s) failed to generate`, tone: "danger", href: `/matters/${matterId}/bundles` });
   if (archived) risks.push({ id: "r-archived", label: "Matter is archived", tone: "neutral", href: `/matters/${matterId}` });
@@ -143,7 +143,7 @@ export async function buildMatterCommandCentre(
   // --- Chronology (from domain records, not raw audit) ----------------------
   const chronology: ChronologyEntryVM[] = [];
   for (const d of directions) chronology.push({ id: `c-dir-${d.id}`, when: d.createdAt.toISOString(), label: `Direction added: ${d.title}`, sourceType: "direction", href: `/matters/${matterId}/directions` });
-  for (const k of keyDates) chronology.push({ id: `c-kd-${k.id}`, when: k.createdAt.toISOString(), label: `Key date added: ${k.title}`, sourceType: "key-date", href: `/matters/${matterId}?tab=key-dates` });
+  for (const k of keyDates) chronology.push({ id: `c-kd-${k.id}`, when: k.createdAt.toISOString(), label: `Key date added: ${k.title}`, sourceType: "key-date", href: `/matters/${matterId}/key-dates` });
   for (const doc of documents) chronology.push({ id: `c-doc-${doc.id}`, when: doc.createdAt.toISOString(), label: `Document uploaded: ${doc.fileName}`, sourceType: "document", href: `/matters/${matterId}/documents` });
   for (const b of bundles) chronology.push({ id: `c-bn-${b.id}`, when: (b.generatedAt ?? b.updatedAt).toISOString(), label: `Bundle ${b.status.toLowerCase()}: ${b.title}`, sourceType: "bundle", href: `/matters/${matterId}/bundles` });
   chronology.sort((a, b) => Date.parse(b.when) - Date.parse(a.when));

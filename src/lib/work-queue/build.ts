@@ -89,7 +89,7 @@ export async function buildWorkQueue(
           ? `${kd.keyDateOwner.firstName} ${kd.keyDateOwner.lastName}`.trim()
           : undefined,
         requiresAction: !completed,
-        actionHref: `/matters/${kd.matterId}?tab=key-dates`,
+        actionHref: `/matters/${kd.matterId}/key-dates`,
         views,
         ...matterFields(kd.matter),
       });
