@@ -106,6 +106,15 @@ export default function MatterWorkspacePage({
   params: Promise<{ matterId: string }>;
 }) {
   const { matterId } = use(params);
+  // Deep-link to a specific tab via ?tab= (e.g. the work queue's "Take action"
+  // sends the user straight to the key dates tab). Read once on mount.
+  const [initialTab] = useState(() => {
+    if (typeof window === "undefined") return "overview";
+    const t = new URLSearchParams(window.location.search).get("tab");
+    return ["overview", "directions", "key-dates", "documents", "bundles", "calendar"].includes(t ?? "")
+      ? (t as string)
+      : "overview";
+  });
   const newShell = useFeatureFlag("new_app_shell");
   const commandCentre = useFeatureFlag("matter_command_centre");
   const { apiFetch } = useApi();
@@ -226,7 +235,7 @@ export default function MatterWorkspacePage({
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="overview" className="space-y-4">
+      <Tabs defaultValue={initialTab} className="space-y-4">
         <div className="overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 scrollbar-none">
           <TabsList className="inline-flex w-auto min-w-max">
             <TabsTrigger value="overview">Overview</TabsTrigger>

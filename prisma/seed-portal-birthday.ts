@@ -36,20 +36,64 @@ function birthdayFor(index: number, today: Date): Date {
 async function resolveFirmId(): Promise<string | null> {
   const demo = await prisma.firm.findFirst({ where: { id: "demo-firm-001" }, select: { id: true } });
   if (demo) return demo.id;
-  const matter = await prisma.matter.findFirst({
-    where: { clientId: { not: null } },
-    select: { firmId: true },
+  // Otherwise the firm that owns the most matters (works whether or not clients
+  // have been linked yet).
+  const matters = await prisma.matter.findMany({ select: { firmId: true } });
+  if (matters.length === 0) return null;
+  const counts = new Map<string, number>();
+  for (const m of matters) counts.set(m.firmId, (counts.get(m.firmId) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+}
+
+const ORG_PATTERN =
+  /\b(Ltd|Limited|LLP|PLC|Inc|Co\.?|Company|Group|Bank|Academy|Trust|Holdings?|Estates?|Management|Logistics|Partners|Associates|Services|Solutions|Foundation|NHS|Council|University|College|School|Society|Union)\b/i;
+
+/**
+ * Turn any matters that still carry only a `clientName` string into first-class
+ * linked Contacts. Idempotent: existing contacts of the same name are reused and
+ * already-linked matters are skipped. This is what gives the Clients, Relationships
+ * and Birthday features data to show.
+ */
+async function ensureClientContacts(firmId: string): Promise<number> {
+  const unlinked = await prisma.matter.findMany({
+    where: { firmId, clientId: null },
+    select: { id: true, clientName: true },
     orderBy: { createdAt: "asc" },
   });
-  return matter?.firmId ?? null;
+  let created = 0;
+  for (const m of unlinked) {
+    const name = (m.clientName ?? "").trim();
+    if (!name) continue;
+    let contact = await prisma.contact.findFirst({ where: { firmId, displayName: name }, select: { id: true } });
+    if (!contact) {
+      const isOrg = ORG_PATTERN.test(name);
+      contact = await prisma.contact.create({
+        data: {
+          firmId,
+          type: isOrg ? "ORGANISATION" : "PERSON",
+          displayName: name,
+          organisationName: isOrg ? name : null,
+        },
+        select: { id: true },
+      });
+      created++;
+    }
+    await prisma.matter.updateMany({ where: { id: m.id, firmId, clientId: null }, data: { clientId: contact.id } });
+  }
+  return created;
 }
 
 async function main() {
   const today = new Date();
   const firmId = await resolveFirmId();
   if (!firmId) {
-    console.log("seed-portal-birthday: no firm with client-linked matters found — nothing to do.");
+    console.log("seed-portal-birthday: no firm with matters found — nothing to do.");
     return;
+  }
+
+  const createdContacts = await ensureClientContacts(firmId);
+  if (createdContacts > 0) {
+    console.log(`seed-portal-birthday: created + linked ${createdContacts} client contacts from matter names.`);
   }
 
   // Client contacts = contacts that are the client on at least one matter.
