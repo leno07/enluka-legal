@@ -24,6 +24,9 @@ export default defineConfig({
       "docs/**",
       "e2e/**",
       "**/*.spec.ts",
+      // Staging integration suites run only via the explicit `test:*:staging`
+      // scripts (they require a real, confirmed staging environment).
+      "__tests__/integration/**",
     ],
     coverage: {
       provider: "v8",
