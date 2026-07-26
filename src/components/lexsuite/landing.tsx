@@ -61,12 +61,12 @@ export function Landing() {
             >
               Sign in
             </Link>
-            <a
-              href="mailto:demo@enluka.example?subject=Enluka%20LexSuite%20demonstration"
+            <Link
+              href="/request-demo"
               className="rounded-[var(--radius-control)] border border-line px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               Request a demonstration
-            </a>
+            </Link>
           </div>
           <p className="mt-6 max-w-md text-sm text-muted-ink">
             Built with role-based access and tenant controls. UK GDPR-minded and
@@ -136,15 +136,53 @@ export function Landing() {
       </section>
 
       {/* Footer */}
-      <footer className="mx-auto max-w-6xl px-[var(--space-page)] py-10 text-sm text-muted-ink">
-        <div className="flex flex-col items-start justify-between gap-4 border-t border-line pt-6 sm:flex-row sm:items-center">
-          <span>&copy; Enluka LexSuite</span>
-          <nav aria-label="Footer" className="flex flex-wrap gap-4">
-            <Link href="/privacy" className="hover:text-ink">Privacy</Link>
-            <Link href="/terms" className="hover:text-ink">Terms</Link>
-            <Link href="/accessibility" className="hover:text-ink">Accessibility</Link>
-            <a href="mailto:support@enluka.example" className="hover:text-ink">Support</a>
-          </nav>
+      <footer className="border-t border-line bg-surface text-sm text-muted-ink">
+        <div className="mx-auto grid max-w-6xl gap-8 px-[var(--space-page)] py-12 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <div className="flex items-center gap-2 text-ink">
+              <div className="grid size-7 place-items-center rounded-[var(--radius-control)] bg-ink text-xs font-semibold text-white">EL</div>
+              <span className="font-serif">Enluka LexSuite</span>
+            </div>
+            <p className="mt-3 max-w-xs">
+              A UK legal-practice operating system for litigation-led firms — matters, deadlines,
+              documents and client care in one auditable workspace.
+            </p>
+          </div>
+          <div>
+            <h3 className="font-medium text-ink">Product</h3>
+            <ul className="mt-3 space-y-2">
+              <li><Link href="/request-demo" className="hover:text-ink">Request a demonstration</Link></li>
+              <li><Link href="/login" className="hover:text-ink">Sign in</Link></li>
+              <li><Link href="/register" className="hover:text-ink">Register your firm</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="font-medium text-ink">Company</h3>
+            <ul className="mt-3 space-y-2">
+              <li><Link href="/privacy" className="hover:text-ink">Privacy</Link></li>
+              <li><Link href="/terms" className="hover:text-ink">Terms</Link></li>
+              <li><Link href="/accessibility" className="hover:text-ink">Accessibility</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="font-medium text-ink">Contact</h3>
+            <ul className="mt-3 space-y-2">
+              <li><a href="mailto:admin@enluka.org.uk" className="hover:text-ink">admin@enluka.org.uk</a></li>
+              <li>+44 (0)20 3695 0000</li>
+              <li className="not-italic">
+                Enluka Ltd<br />
+                86–90 Paul Street<br />
+                London EC2A 4NE<br />
+                United Kingdom
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-line">
+          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-[var(--space-page)] py-5 sm:flex-row sm:items-center">
+            <span>&copy; {new Date().getFullYear()} Enluka Ltd. All rights reserved.</span>
+            <span>Registered in England &amp; Wales. UK GDPR-minded, audit-ready.</span>
+          </div>
         </div>
       </footer>
     </div>

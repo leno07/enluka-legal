@@ -38,9 +38,9 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Matters", href: "/matters", icon: BriefcaseBusiness, description: "Matter workspaces", status: "live" },
   { label: "Clients", href: "/clients", icon: Users, description: "People and organisations", status: "live" },
   { label: "Documents", href: "/documents", icon: FileText, description: "Files and bundles", status: "live" },
-  { label: "Time & Money", href: "/finance", icon: Landmark, description: "WIP, billing and ledgers", visible: canSeeFinance, status: "planned" },
-  { label: "Relationships", href: "/relationships", icon: HeartHandshake, description: "Client care and loyalty", visible: canSeeInsights, status: "planned" },
-  { label: "Insights", href: "/insights", icon: LineChart, description: "Reporting and analytics", visible: canSeeInsights, status: "planned" },
+  { label: "Time & Money", href: "/finance", icon: Landmark, description: "WIP, billing and ledgers", visible: canSeeFinance, status: "live" },
+  { label: "Relationships", href: "/relationships", icon: HeartHandshake, description: "Client care and loyalty", visible: canSeeInsights, status: "live" },
+  { label: "Insights", href: "/insights", icon: LineChart, description: "Reporting and analytics", visible: canSeeInsights, status: "live" },
   { label: "Control Centre", href: "/admin", icon: Settings2, description: "Firm, users and audit", visible: canSeeControlCentre, status: "live" },
 ];
 

@@ -633,6 +633,24 @@ model Contact {
 }
 
 // ============================================================
+// MARKETING — demonstration requests (public lead capture)
+// ============================================================
+
+model DemoRequest {
+  id        String   @id @default(cuid())
+  name      String
+  firm      String?
+  email     String
+  phone     String?
+  message   String?
+  source    String?  @default("website")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("demo_requests")
+}
+
+// ============================================================
 // DOCUMENT LIFECYCLE (Milestone 2C2B)
 // Additive controlled lifecycle: versions (new key per version, never an
 // overwrite), retention/legal-hold metadata (review-only; hold blocks
