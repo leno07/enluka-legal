@@ -26,6 +26,7 @@ interface AuthContextType {
     phone?: string;
     country?: string;
     county?: string;
+    acceptedTerms: boolean;
   }) => Promise<void>;
   logout: () => Promise<void>;
   refreshAuth: () => Promise<boolean>;
@@ -121,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     phone?: string;
     country?: string;
     county?: string;
+    acceptedTerms: boolean;
   }) => {
     const res = await fetch("/api/auth/register", {
       method: "POST",

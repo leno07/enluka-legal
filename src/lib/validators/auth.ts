@@ -15,6 +15,9 @@ export const registerSchema = z.object({
   phone: z.string().max(40).optional(),
   country: z.string().max(100).optional(),
   county: z.string().max(100).optional(),
+  acceptedTerms: z.boolean().refine((v) => v === true, {
+    message: "You must accept the Terms and Conditions and Privacy Policy to continue",
+  }),
 });
 
 export const loginSchema = z.object({

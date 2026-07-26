@@ -9,6 +9,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { COUNTRIES, DIAL_CODES, UK_COUNTIES, passwordStrength } from "@/lib/geo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import {
   Card,
@@ -50,6 +51,7 @@ export function RegisterForm() {
       lastName: "",
       firmName: "",
       sraNumber: "",
+      acceptedTerms: false,
     },
   });
 
@@ -268,6 +270,38 @@ export function RegisterForm() {
                   <FormControl>
                     <Input placeholder="123456" {...field} />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="acceptedTerms"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <div className="flex items-start gap-2.5">
+                    <FormControl>
+                      <Checkbox
+                        id="acceptedTerms"
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        aria-required="true"
+                        className="mt-0.5"
+                      />
+                    </FormControl>
+                    <label htmlFor="acceptedTerms" className="text-sm leading-snug text-muted-foreground">
+                      I have read and agree to the{" "}
+                      <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:no-underline">
+                        Terms and Conditions
+                      </Link>{" "}
+                      and{" "}
+                      <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:no-underline">
+                        Privacy Policy
+                      </Link>
+                      .
+                    </label>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

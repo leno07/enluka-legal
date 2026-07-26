@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
           lastName: validated.lastName,
           role: "ADMIN",
           lastLoginAt: new Date(),
+          termsAcceptedAt: new Date(),
         },
       });
 
