@@ -7,7 +7,7 @@ export function middleware(req: NextRequest) {
   const hasToken = req.cookies.get("lexsuite_access_token")?.value;
 
   // Protected routes: redirect to login if no token
-  const protectedPrefixes = ["/dashboard", "/work", "/matters", "/calendar", "/notifications", "/admin"];
+  const protectedPrefixes = ["/dashboard", "/work", "/clients", "/matters", "/calendar", "/notifications", "/admin"];
   const isProtected = protectedPrefixes.some((prefix) => pathname.startsWith(prefix));
 
   if (isProtected && !hasToken) {
@@ -25,5 +25,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/work/:path*", "/matters/:path*", "/calendar/:path*", "/notifications/:path*", "/admin/:path*", "/login", "/register"],
+  matcher: ["/dashboard/:path*", "/work/:path*", "/clients/:path*", "/matters/:path*", "/calendar/:path*", "/notifications/:path*", "/admin/:path*", "/login", "/register"],
 };

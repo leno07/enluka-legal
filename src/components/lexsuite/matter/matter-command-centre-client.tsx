@@ -19,6 +19,7 @@ import type { MatterCommandCentreViewModel } from "@/lib/matter-command-centre/t
  */
 export function MatterCommandCentreClient({ matterId }: { matterId: string }) {
   const showPulse = useFeatureFlag("matter_pulse");
+  const client360Enabled = useFeatureFlag("client_360");
   const { apiFetch } = useApi();
 
   const { data, isLoading, isError, error } = useQuery<MatterCommandCentreViewModel>({
@@ -53,5 +54,11 @@ export function MatterCommandCentreClient({ matterId }: { matterId: string }) {
   }
 
   if (!data) return null;
-  return <MatterCommandCentre model={data} showPulse={showPulse} />;
+  return (
+    <MatterCommandCentre
+      model={data}
+      showPulse={showPulse}
+      client360Enabled={client360Enabled}
+    />
+  );
 }

@@ -9,6 +9,10 @@ export interface MatterHeaderVM {
   reference: string;
   title: string;
   clientDisplayName: string;
+  /** The linked Contact id, when the matter has been linked to a client. */
+  clientId?: string;
+  /** True when a Contact is linked; false means legacy free-text client only. */
+  clientLinked: boolean;
   status: string;
   court?: string;
   caseNumber?: string;

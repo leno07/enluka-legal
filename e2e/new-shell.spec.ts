@@ -70,3 +70,16 @@ test("a matter route requires authentication (Command Centre flag on)", async ({
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByText("Application error")).toHaveCount(0);
 });
+
+test("the Clients list requires authentication (Client 360 flag on)", async ({ page }) => {
+  const res = await page.goto("/clients");
+  expect(res!.status()).toBeLessThan(400);
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByText("Application error")).toHaveCount(0);
+});
+
+test("a Client 360 route requires authentication", async ({ page }) => {
+  await page.goto("/clients/some-client-id");
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByText("Application error")).toHaveCount(0);
+});

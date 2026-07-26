@@ -75,9 +75,11 @@ const statusTone: Record<string, StatusTone> = {
 export function MatterCommandCentre({
   model,
   showPulse,
+  client360Enabled,
 }: {
   model: MatterCommandCentreViewModel;
   showPulse: boolean;
+  client360Enabled?: boolean;
 }) {
   const h = model.header;
   return (
@@ -109,6 +111,14 @@ export function MatterCommandCentre({
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-ink">
           <StatusBadge tone={statusTone[h.status] ?? "neutral"}>{h.status.replace("_", " ")}</StatusBadge>
           {h.archived ? <StatusBadge tone="neutral">Archived</StatusBadge> : null}
+          <span>Client: {h.clientDisplayName}</span>
+          {h.clientLinked && h.clientId && client360Enabled ? (
+            <Link href={`/clients/${h.clientId}`} className="text-brand-700 hover:underline">
+              View Client 360
+            </Link>
+          ) : !h.clientLinked ? (
+            <span className="text-muted-ink">Client not linked</span>
+          ) : null}
           <span>Owner: {h.responsibleOwner ?? "Unassigned"}</span>
           {h.judge ? <span>Judge: {h.judge}</span> : null}
           <span>Opened: {new Date(h.openedAt).toLocaleDateString("en-GB")}</span>

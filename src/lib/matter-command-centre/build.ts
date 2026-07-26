@@ -36,7 +36,10 @@ export async function buildMatterCommandCentre(
 
   const matter = await db.matter.findFirst({
     where: { id: matterId, firmId: ctx.firmId },
-    include: { owner: { select: { firstName: true, lastName: true } } },
+    include: {
+      owner: { select: { firstName: true, lastName: true } },
+      client: { select: { id: true, displayName: true } },
+    },
   });
   if (!matter) return null;
 
@@ -148,7 +151,11 @@ export async function buildMatterCommandCentre(
       id: matter.id,
       reference: matter.reference,
       title: matter.title,
-      clientDisplayName: matter.clientName,
+      // Prefer the linked Contact's name; fall back to the legacy free-text
+      // clientName. The legacy value is never rewritten.
+      clientDisplayName: matter.client?.displayName ?? matter.clientName,
+      clientId: matter.client?.id ?? undefined,
+      clientLinked: matter.client != null,
       status: matter.status,
       court: matter.court ?? undefined,
       caseNumber: matter.caseNumber ?? undefined,

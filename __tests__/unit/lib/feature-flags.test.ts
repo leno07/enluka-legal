@@ -16,6 +16,7 @@ const ENV_KEYS = [
   "FEATURE_MATTER_PULSE",
   "FEATURE_WORK_QUEUE_V2",
   "FEATURE_MATTER_COMMAND_CENTRE",
+  "FEATURE_CLIENT_360",
   "FEATURE_ASYNC_BUNDLE",
   "FEATURE_DEADLINE_INTELLIGENCE",
   "FEATURE_MOBILE_API_V1",
@@ -99,6 +100,12 @@ describe("isFeatureEnabled — safety", () => {
     process.env.FEATURE_WORK_QUEUE_V2 = "on";
     expect(isFeatureEnabled("work_queue_v2")).toBe(true);
     expect(isFeatureEnabled("matter_command_centre")).toBe(false);
+  });
+
+  it("defaults client_360 OFF and parses its env value", () => {
+    expect(isFeatureEnabled("client_360")).toBe(false);
+    process.env.FEATURE_CLIENT_360 = "yes";
+    expect(isFeatureEnabled("client_360")).toBe(true);
   });
 });
 

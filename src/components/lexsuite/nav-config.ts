@@ -36,7 +36,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "/dashboard", icon: CircleGauge, description: "Today's priorities", status: "live" },
   { label: "Work Queue", href: "/work", icon: ClipboardList, description: "Actions awaiting you", status: "live" },
   { label: "Matters", href: "/matters", icon: BriefcaseBusiness, description: "Matter workspaces", status: "live" },
-  { label: "Clients", href: "/clients", icon: Users, description: "People and organisations", status: "planned" },
+  { label: "Clients", href: "/clients", icon: Users, description: "People and organisations", status: "live" },
   { label: "Documents", href: "/documents", icon: FileText, description: "Files and bundles", status: "planned" },
   { label: "Time & Money", href: "/finance", icon: Landmark, description: "WIP, billing and ledgers", visible: canSeeFinance, status: "planned" },
   { label: "Relationships", href: "/relationships", icon: HeartHandshake, description: "Client care and loyalty", visible: canSeeInsights, status: "planned" },

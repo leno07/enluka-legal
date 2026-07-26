@@ -17,6 +17,7 @@ export type FeatureFlagKey =
   | "matter_pulse"
   | "work_queue_v2"
   | "matter_command_centre"
+  | "client_360"
   | "async_bundle"
   | "deadline_intelligence"
   | "mobile_api_v1"
@@ -70,6 +71,13 @@ const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
     key: "matter_command_centre",
     description: "Show the redesigned Matter Command Centre on the matter page.",
     envVar: "FEATURE_MATTER_COMMAND_CENTRE",
+    defaultEnabled: false,
+    clientSafe: true,
+  },
+  client_360: {
+    key: "client_360",
+    description: "Show the Clients list and Client 360 experience.",
+    envVar: "FEATURE_CLIENT_360",
     defaultEnabled: false,
     clientSafe: true,
   },

@@ -13,6 +13,7 @@ function makeModel(
       reference: "MAT-2026-0001",
       title: "Aldgate Holdings v Renforth",
       clientDisplayName: "Aldgate Holdings",
+      clientLinked: false,
       status: "ACTIVE",
       court: "High Court",
       responsibleOwner: "Ada Counsel",
@@ -84,5 +85,33 @@ describe("MatterCommandCentre", () => {
     render(<MatterCommandCentre model={makeModel({ nextActions: [], chronology: [] })} showPulse />);
     expect(screen.getByText("Nothing needs action right now")).toBeTruthy();
     expect(screen.getByText("No recent activity on this matter")).toBeTruthy();
+  });
+
+  it("shows a Client 360 link for a linked matter when Client 360 is enabled", () => {
+    render(
+      <MatterCommandCentre
+        model={makeModel({ header: { clientLinked: true, clientId: "c1" } as never })}
+        showPulse
+        client360Enabled
+      />,
+    );
+    const link = screen.getByRole("link", { name: "View Client 360" });
+    expect(link.getAttribute("href")).toBe("/clients/c1");
+  });
+
+  it("hides the Client 360 link when the flag is off", () => {
+    render(
+      <MatterCommandCentre
+        model={makeModel({ header: { clientLinked: true, clientId: "c1" } as never })}
+        showPulse
+        client360Enabled={false}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: "View Client 360" })).toBeNull();
+  });
+
+  it("shows legacy 'Client not linked' wording when no contact is linked", () => {
+    render(<MatterCommandCentre model={makeModel()} showPulse client360Enabled />);
+    expect(screen.getByText("Client not linked")).toBeTruthy();
   });
 });
