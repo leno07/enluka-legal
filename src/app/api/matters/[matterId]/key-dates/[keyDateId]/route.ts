@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, requireRole } from "@/lib/auth-middleware";
 import { updateKeyDateSchema } from "@/lib/validators/key-date";
 import { auditLog } from "@/lib/audit";
+import { createTenantContext } from "@/lib/tenant-context";
+import { TenantRepository } from "@/lib/tenant-repository";
 
 export async function PATCH(
   req: NextRequest,
@@ -51,9 +53,15 @@ export async function PATCH(
       data.breachedAt = new Date();
     }
 
-    const keyDate = await prisma.keyDate.update({
-      where: { id: keyDateId },
-      data,
+    // Firm-scoped mutation via parent matter.firmId (not a bare id).
+    const repo = new TenantRepository(createTenantContext(user));
+    const { count } = await repo.keyDates.updateById(keyDateId, data);
+    if (count !== 1) {
+      return NextResponse.json({ error: "Key date not found" }, { status: 404 });
+    }
+
+    const keyDate = await prisma.keyDate.findFirst({
+      where: { id: keyDateId, matter: { firmId: user.firmId } },
       include: {
         keyDateOwner: {
           select: { id: true, firstName: true, lastName: true, email: true, role: true },
@@ -114,7 +122,12 @@ export async function DELETE(
     return NextResponse.json({ error: "Key date not found" }, { status: 404 });
   }
 
-  await prisma.keyDate.delete({ where: { id: keyDateId } });
+  // Firm-scoped delete via parent matter.firmId (not by bare id).
+  const repo = new TenantRepository(createTenantContext(user));
+  const { count } = await repo.keyDates.deleteById(keyDateId);
+  if (count === 0) {
+    return NextResponse.json({ error: "Key date not found" }, { status: 404 });
+  }
 
   await auditLog({
     firmId: user.firmId,

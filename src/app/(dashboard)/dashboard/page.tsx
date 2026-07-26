@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useAuth } from "@/providers/auth-provider";
+import { useFeatureFlag } from "@/providers/feature-flags-provider";
+import { DashboardHome } from "@/components/lexsuite/dashboard-home";
 import { useApi } from "@/hooks/use-api";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -67,6 +69,7 @@ type PanelType = "matters" | "deadlines" | "overdue" | "completed" | "keyDates" 
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const newShell = useFeatureFlag("new_app_shell");
   const { apiFetch } = useApi();
   const router = useRouter();
   const [activePanel, setActivePanel] = useState<PanelType>(null);
@@ -103,6 +106,28 @@ export default function DashboardPage() {
   const overdue = (overdueEvents || []).filter(
     (e: any) => !e.completedAt
   );
+
+  // New flagged dashboard (editorial, role-aware). Numeric metrics come from the
+  // live dashboard query; qualitative rows are demonstration data inside the
+  // component. OFF preserves the existing dashboard below.
+  if (newShell && user) {
+    return (
+      <DashboardHome
+        firstName={user.firstName}
+        role={user.role}
+        metrics={
+          data
+            ? {
+                activeMatters: data.activeMatters ?? 0,
+                upcomingDeadlines: data.upcomingDeadlines ?? 0,
+                overdue: data.overdueCount ?? 0,
+                unreadNotifications: data.pendingNotifications ?? 0,
+              }
+            : undefined
+        }
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

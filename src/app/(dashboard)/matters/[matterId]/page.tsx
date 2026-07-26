@@ -5,6 +5,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useApi } from "@/hooks/use-api";
 import { useAuth } from "@/providers/auth-provider";
+import { useFeatureFlag } from "@/providers/feature-flags-provider";
+import { MatterCommandCentreClient } from "@/components/lexsuite/matter/matter-command-centre-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -104,6 +106,8 @@ export default function MatterWorkspacePage({
   params: Promise<{ matterId: string }>;
 }) {
   const { matterId } = use(params);
+  const newShell = useFeatureFlag("new_app_shell");
+  const commandCentre = useFeatureFlag("matter_command_centre");
   const { apiFetch } = useApi();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -165,6 +169,12 @@ export default function MatterWorkspacePage({
     queryFn: () => apiFetch(`/api/matters/${matterId}/key-dates`),
     enabled: !!matter,
   });
+
+  // New Matter Command Centre (flag-gated). It fetches its own server-built
+  // view model; OFF preserves the existing matter workspace below.
+  if (newShell && commandCentre) {
+    return <MatterCommandCentreClient matterId={matterId} />;
+  }
 
   if (isLoading) {
     return (

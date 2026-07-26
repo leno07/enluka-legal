@@ -1,8 +1,18 @@
 import Image from "next/image";
 import { LoginForm } from "@/components/auth/login-form";
 import { Scale, FileCheck, Calendar, FolderOpen, Shield } from "lucide-react";
+import { isFeatureEnabled } from "@/lib/feature-flags";
+import { SignInScreen } from "@/components/lexsuite/sign-in-screen";
+
+// Read the flag at request time so it can be toggled without a rebuild.
+export const dynamic = "force-dynamic";
 
 export default function LoginPage() {
+  // Flag ON shows the new editorial sign-in; OFF keeps the existing screen.
+  // Both use the identical authentication behaviour.
+  if (isFeatureEnabled("new_app_shell")) {
+    return <SignInScreen />;
+  }
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       {/* Mobile hero banner - visible only on small screens */}

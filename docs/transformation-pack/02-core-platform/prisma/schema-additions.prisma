@@ -1,0 +1,130 @@
+// Merge these models/enums into the existing Prisma schema.
+
+enum ConsentChannel { EMAIL SMS PHONE POST PORTAL }
+enum ConsentState { GRANTED DENIED UNKNOWN }
+enum CommunicationPurpose { SERVICE LEGAL_NOTICE BILLING LOYALTY MARKETING }
+enum CommunicationStatus { CANDIDATE APPROVAL_REQUIRED QUEUED SENT DELIVERED FAILED SUPPRESSED CANCELLED }
+enum WorkflowRunStatus { RUNNING WAITING COMPLETED FAILED CANCELLED }
+enum ApprovalStatus { PENDING APPROVED REJECTED CANCELLED }
+
+model ClientProfile {
+  id                    String   @id @default(cuid())
+  firmId                String   @map("firm_id")
+  contactId             String   @unique @map("contact_id")
+  preferredName         String?  @map("preferred_name")
+  dateOfBirth           DateTime? @db.Date @map("date_of_birth")
+  preferredLanguage     String?  @map("preferred_language")
+  timeZone              String?  @map("time_zone")
+  deceasedAt            DateTime? @map("deceased_at")
+  vulnerabilityFlags    Json?    @map("vulnerability_flags")
+  loyaltySuppressed     Boolean  @default(false) @map("loyalty_suppressed")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+  @@index([firmId, dateOfBirth])
+  @@map("client_profiles")
+}
+
+model CommunicationConsent {
+  id          String @id @default(cuid())
+  firmId      String @map("firm_id")
+  contactId   String @map("contact_id")
+  channel     ConsentChannel
+  purpose     CommunicationPurpose
+  state       ConsentState
+  source      String
+  capturedAt  DateTime @default(now()) @map("captured_at")
+  expiresAt   DateTime? @map("expires_at")
+  evidence    Json?
+  @@unique([firmId, contactId, channel, purpose])
+  @@index([firmId, state, channel])
+  @@map("communication_consents")
+}
+
+model CommunicationTemplate {
+  id          String @id @default(cuid())
+  firmId      String @map("firm_id")
+  key         String
+  channel     ConsentChannel
+  purpose     CommunicationPurpose
+  name        String
+  body        String
+  locale      String @default("en-GB")
+  version     Int @default(1)
+  active      Boolean @default(true)
+  variables   Json
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  @@unique([firmId, key, locale, version])
+  @@map("communication_templates")
+}
+
+model CommunicationCandidate {
+  id             String @id @default(cuid())
+  firmId         String @map("firm_id")
+  contactId      String @map("contact_id")
+  templateId     String @map("template_id")
+  purpose        CommunicationPurpose
+  channel        ConsentChannel
+  status         CommunicationStatus @default(CANDIDATE)
+  dedupeKey      String @map("dedupe_key")
+  scheduledFor   DateTime? @map("scheduled_for")
+  renderedBody   String? @map("rendered_body")
+  suppressionReason String? @map("suppression_reason")
+  providerMessageId String? @map("provider_message_id")
+  metadata       Json?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  @@unique([firmId, dedupeKey])
+  @@index([firmId, status, scheduledFor])
+  @@map("communication_candidates")
+}
+
+model OutboxEvent {
+  id            String @id @default(cuid())
+  firmId        String? @map("firm_id")
+  aggregateType String @map("aggregate_type")
+  aggregateId   String @map("aggregate_id")
+  eventType     String @map("event_type")
+  payload       Json
+  occurredAt    DateTime @default(now()) @map("occurred_at")
+  publishedAt   DateTime? @map("published_at")
+  attempts      Int @default(0)
+  @@index([publishedAt, occurredAt])
+  @@map("outbox_events")
+}
+
+model ProcessedEvent {
+  consumer      String
+  eventId       String @map("event_id")
+  processedAt   DateTime @default(now()) @map("processed_at")
+  @@id([consumer, eventId])
+  @@map("processed_events")
+}
+
+model WorkflowDefinition {
+  id          String @id @default(cuid())
+  firmId      String @map("firm_id")
+  key         String
+  name        String
+  version     Int
+  active      Boolean @default(false)
+  definition  Json
+  createdAt   DateTime @default(now()) @map("created_at")
+  @@unique([firmId, key, version])
+  @@map("workflow_definitions")
+}
+
+model WorkflowRun {
+  id             String @id @default(cuid())
+  firmId         String @map("firm_id")
+  definitionId   String @map("definition_id")
+  aggregateType  String @map("aggregate_type")
+  aggregateId    String @map("aggregate_id")
+  status         WorkflowRunStatus @default(RUNNING)
+  currentNode    String? @map("current_node")
+  context        Json
+  startedAt      DateTime @default(now()) @map("started_at")
+  completedAt    DateTime? @map("completed_at")
+  @@index([firmId, aggregateType, aggregateId])
+  @@map("workflow_runs")
+}

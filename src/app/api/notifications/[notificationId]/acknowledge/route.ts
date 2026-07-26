@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
 import { auditLog } from "@/lib/audit";
+import { createTenantContext } from "@/lib/tenant-context";
+import { TenantRepository } from "@/lib/tenant-repository";
 import { z } from "zod";
 
 const acknowledgeSchema = z.object({
@@ -34,11 +36,17 @@ export async function POST(
       );
     }
 
-    // Mark notification as read
-    await prisma.notification.update({
-      where: { id: notificationId },
-      data: { readAt: new Date() },
+    // Mark notification as read — user-scoped mutation (matches id + userId).
+    const repo = new TenantRepository(createTenantContext(user));
+    const { count } = await repo.notifications.updateById(notificationId, {
+      readAt: new Date(),
     });
+    if (count !== 1) {
+      return NextResponse.json(
+        { error: "Notification not found" },
+        { status: 404 },
+      );
+    }
 
     // Update or create acknowledgement
     const acknowledgement = notification.acknowledgement

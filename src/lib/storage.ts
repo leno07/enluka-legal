@@ -33,11 +33,17 @@ export async function generateUploadUrl(
 export async function generateDownloadUrl(
   bucket: string,
   key: string,
-  expiresIn = 3600
+  expiresIn = 3600,
+  options?: { contentDisposition?: string; contentType?: string }
 ): Promise<string> {
+  // Optional response-header overrides let callers force `attachment`/`inline`
+  // and a sanitised filename on the short-lived signed URL. Additive — existing
+  // callers are unaffected.
   const command = new GetObjectCommand({
     Bucket: bucket,
     Key: key,
+    ResponseContentDisposition: options?.contentDisposition,
+    ResponseContentType: options?.contentType,
   });
   return getSignedUrl(s3Client, command, { expiresIn });
 }
