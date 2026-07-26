@@ -3,9 +3,18 @@
 ## Decision
 
 ```
-NO-GO — production blockers remain (technical staging validation now strongly GREEN;
-remaining blockers are human/process gates)
+FLAGS-OFF GO — owner-authorised deployment of the transformation CODE to production
+with ALL feature flags OFF (production behaves exactly as today).
+
+FEATURE ENABLEMENT: NO-GO — enabling any transformation feature in production remains
+blocked pending a real malware scanner, monitoring/alerts, UAT sign-off and COLP/DPO
+compliance approvals. See production-deployment-runbook.md.
 ```
+
+The owner authorised a **flags-OFF** production release. This ships the additive
+migrations + the code with every transformation flag OFF, so no new document,
+scanning or sharing path is reachable and the app is unchanged for users. Switching
+features ON is a separate, still-blocked step (gates below).
 
 The release candidate must **not** be deployed to production, merged into `master`,
 have production migrations applied, or have production flags enabled. However, unlike
