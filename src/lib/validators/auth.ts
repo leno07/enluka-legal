@@ -12,6 +12,9 @@ export const registerSchema = z.object({
   lastName: z.string().min(1, "Last name is required").max(100),
   firmName: z.string().min(1, "Firm name is required").max(200),
   sraNumber: z.string().optional(),
+  phone: z.string().max(40).optional(),
+  country: z.string().max(100).optional(),
+  county: z.string().max(100).optional(),
 });
 
 export const loginSchema = z.object({

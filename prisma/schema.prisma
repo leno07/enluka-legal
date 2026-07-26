@@ -152,6 +152,8 @@ model Firm {
   name      String
   sraNumber String?  @map("sra_number")
   address   String?
+  county    String?
+  country   String?
   phone     String?
   email     String?
   website   String?

@@ -29,6 +29,9 @@ export async function POST(req: NextRequest) {
         data: {
           name: validated.firmName,
           sraNumber: validated.sraNumber || null,
+          phone: validated.phone || null,
+          county: validated.county || null,
+          country: validated.country || null,
         },
       });
 

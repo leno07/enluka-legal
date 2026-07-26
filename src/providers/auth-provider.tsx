@@ -23,6 +23,9 @@ interface AuthContextType {
     lastName: string;
     firmName: string;
     sraNumber?: string;
+    phone?: string;
+    country?: string;
+    county?: string;
   }) => Promise<void>;
   logout: () => Promise<void>;
   refreshAuth: () => Promise<boolean>;
@@ -115,6 +118,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     lastName: string;
     firmName: string;
     sraNumber?: string;
+    phone?: string;
+    country?: string;
+    county?: string;
   }) => {
     const res = await fetch("/api/auth/register", {
       method: "POST",
