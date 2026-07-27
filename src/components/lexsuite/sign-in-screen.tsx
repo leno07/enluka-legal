@@ -8,6 +8,13 @@ import { useAuth } from "@/providers/auth-provider";
 const IMG_PANEL = "/images/hero-library.svg";
 type Audience = "team" | "client";
 
+// Demo logins for this showcase environment. A one-click fill avoids typos and
+// browser autofill overriding the intended account during a live demo.
+const DEMO_LOGINS: Record<Audience, { email: string; password: string }> = {
+  team: { email: "admin@demo-legal.co.uk", password: "Admin123!" },
+  client: { email: "client@enluka.demo", password: "Client1234!" },
+};
+
 export function SignInScreen() {
   const { login } = useAuth();
   const [audience, setAudience] = useState<Audience>("team");
@@ -16,6 +23,12 @@ export function SignInScreen() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function useDemoLogin() {
+    setError(null);
+    setEmail(DEMO_LOGINS[audience].email);
+    setPassword(DEMO_LOGINS[audience].password);
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -169,6 +182,14 @@ export function SignInScreen() {
               className="mt-7 w-full rounded-[var(--radius-control)] bg-[var(--brand-700)] py-3.5 font-semibold text-white transition hover:bg-[var(--brand-500)] disabled:opacity-60"
             >
               {busy ? "Signing in" : "Sign in"}
+            </button>
+
+            <button
+              type="button"
+              onClick={useDemoLogin}
+              className="mt-4 w-full text-center text-xs font-medium text-[var(--brand-700)] hover:underline"
+            >
+              Use demo {audience === "client" ? "client" : "practice"} login
             </button>
 
             <p className="mt-6 text-center text-xs text-[var(--ink-800)]/55">
