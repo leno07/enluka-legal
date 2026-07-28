@@ -156,6 +156,19 @@ const RULES: Readonly<Record<AiTask, PolicyRule>> = {
   },
 };
 
+/**
+ * Retention period (days) for a task's artifacts, independent of role. Used by the
+ * retention job to purge expired AI content. An unknown task returns 0 (purge now).
+ */
+export function retentionDaysForTask(task: AiTask): number {
+  return RULES[task]?.decision.artifactRetentionDays ?? 0;
+}
+
+/** All AI tasks that have a policy rule (for iterating the retention job). */
+export function allPolicyTasks(): AiTask[] {
+  return Object.keys(RULES) as AiTask[];
+}
+
 export function evaluateAiPolicy(input: PolicyInput): AiPolicyDecision {
   const rule = RULES[input.task];
   if (!rule) {

@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import type { TenantContext } from "@/lib/tenant-context";
 import { APPROVED_MODELS, isAiKillSwitchEngaged, isAnthropicConfigured } from "./model-catalogue";
 import { resolveProviderMode } from "./gateway-factory";
+import { getRetentionPosture } from "./retention-service";
 import { listPromptSummaries } from "./prompt-registry";
 import { isFeatureEnabled, type FeatureFlagKey } from "@/lib/feature-flags";
 
@@ -25,6 +26,7 @@ export type GovernanceView = Readonly<{
   prompts: ReturnType<typeof listPromptSummaries>;
   usage: { totalRuns: number; totalInputTokens: number; totalOutputTokens: number };
   index: { chunks: number; documentVersions: number };
+  retention: { retainedArtifacts: number; retainedChunks: number; oldestArtifactAt: string | null };
   reviewStates: ReadonlyArray<{ state: string; count: number }>;
   runStatuses: ReadonlyArray<{ status: string; count: number }>;
   recentIncidents: ReadonlyArray<{ type: string; severity: string; detail: string; createdAt: string }>;
@@ -85,6 +87,7 @@ export async function buildGovernanceView(
       totalOutputTokens: usageAgg._sum.outputTokens ?? 0,
     },
     index: { chunks: chunkCount, documentVersions: indexedVersions.length },
+    retention: await getRetentionPosture(db, tenant),
     reviewStates: reviewGroups.map((g) => ({ state: g.reviewState, count: g._count._all })),
     runStatuses: runStatusGroups.map((g) => ({ status: g.status, count: g._count._all })),
     recentIncidents: incidents.map((i) => ({

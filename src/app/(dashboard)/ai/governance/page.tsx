@@ -18,6 +18,7 @@ interface GovernanceView {
   prompts: { key: string; version: number; task: string; description: string; executable: boolean }[];
   usage: { totalRuns: number; totalInputTokens: number; totalOutputTokens: number };
   index: { chunks: number; documentVersions: number };
+  retention: { retainedArtifacts: number; retainedChunks: number; oldestArtifactAt: string | null };
   reviewStates: { state: string; count: number }[];
   runStatuses: { status: string; count: number }[];
   recentIncidents: { type: string; severity: string; detail: string; createdAt: string }[];
@@ -127,6 +128,24 @@ export default function AiGovernancePage() {
           </ul>
         </Card>
       </div>
+
+      <Card title="Data retention">
+        <div className="grid gap-4 sm:grid-cols-3 text-sm">
+          <div>
+            <div className="text-xs uppercase tracking-wide text-muted-ink">Retained artifacts</div>
+            <div className="mt-1 font-serif text-xl text-ink">{g.retention.retainedArtifacts.toLocaleString("en-GB")}</div>
+          </div>
+          <div>
+            <div className="text-xs uppercase tracking-wide text-muted-ink">Indexed chunks</div>
+            <div className="mt-1 font-serif text-xl text-ink">{g.retention.retainedChunks.toLocaleString("en-GB")}</div>
+          </div>
+          <div>
+            <div className="text-xs uppercase tracking-wide text-muted-ink">Oldest artifact</div>
+            <div className="mt-1 text-ink">{g.retention.oldestArtifactAt ? new Date(g.retention.oldestArtifactAt).toLocaleDateString("en-GB") : "None"}</div>
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-muted-ink">Artifact content is purged automatically once its per-task retention elapses; non-content telemetry is kept for these metrics.</p>
+      </Card>
 
       <Card title="Recent incidents">
         {g.recentIncidents.length ? (
