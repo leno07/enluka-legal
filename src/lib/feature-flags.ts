@@ -25,7 +25,14 @@ export type FeatureFlagKey =
   | "deadline_intelligence"
   | "mobile_api_v1"
   | "relationship_studio"
-  | "private_matter_ai";
+  | "private_matter_ai"
+  | "ai_launchpad"
+  | "ai_matter_copilot"
+  | "ai_document_intelligence"
+  | "ai_actions"
+  | "ai_intake"
+  | "ai_billing"
+  | "ai_firm_intelligence";
 
 export interface FeatureFlagContext {
   firmId?: string;
@@ -42,10 +49,17 @@ interface FlagDefinition {
   defaultEnabled: boolean;
   /**
    * Whether this flag may be exposed to the client through the allow-listed
-   * safe representation. Server-only capabilities (async work, mobile API, AI)
-   * are NOT client-safe.
+   * safe representation. Server-only capabilities (async work, mobile API) are
+   * NOT client-safe. AI capability flags ARE client-safe (they gate UI and only
+   * expose product-capability booleans, never secrets or configuration).
    */
   clientSafe: boolean;
+  /**
+   * Optional parent flag. A child capability is only considered enabled when its
+   * parent is ALSO enabled (see `isFeatureEnabled`). This never weakens security;
+   * tenant scoping and RBAC are enforced server-side regardless of any flag.
+   */
+  parent?: FeatureFlagKey | null;
 }
 
 const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
@@ -136,10 +150,67 @@ const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
   },
   private_matter_ai: {
     key: "private_matter_ai",
-    description: "Enable permission-filtered private matter AI features.",
+    description: "Parent switch for permission-filtered, governed Private Matter AI.",
     envVar: "FEATURE_PRIVATE_MATTER_AI",
     defaultEnabled: false,
-    clientSafe: false,
+    clientSafe: true,
+    parent: null,
+  },
+  ai_launchpad: {
+    key: "ai_launchpad",
+    description: "Show the governed Enluka AI Launchpad. Requires private_matter_ai.",
+    envVar: "FEATURE_AI_LAUNCHPAD",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "private_matter_ai",
+  },
+  ai_matter_copilot: {
+    key: "ai_matter_copilot",
+    description: "Matter Copilot conversational assistance. Requires private_matter_ai.",
+    envVar: "FEATURE_AI_MATTER_COPILOT",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "private_matter_ai",
+  },
+  ai_document_intelligence: {
+    key: "ai_document_intelligence",
+    description: "AI document intelligence. Requires private_matter_ai.",
+    envVar: "FEATURE_AI_DOCUMENT_INTELLIGENCE",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "private_matter_ai",
+  },
+  ai_actions: {
+    key: "ai_actions",
+    description: "AI action proposals for human review. Requires private_matter_ai.",
+    envVar: "FEATURE_AI_ACTIONS",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "private_matter_ai",
+  },
+  ai_intake: {
+    key: "ai_intake",
+    description: "AI-assisted intake support. Requires private_matter_ai.",
+    envVar: "FEATURE_AI_INTAKE",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "private_matter_ai",
+  },
+  ai_billing: {
+    key: "ai_billing",
+    description: "AI billing narrative proposals. Requires private_matter_ai.",
+    envVar: "FEATURE_AI_BILLING",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "private_matter_ai",
+  },
+  ai_firm_intelligence: {
+    key: "ai_firm_intelligence",
+    description: "Firm-level AI intelligence. Requires private_matter_ai.",
+    envVar: "FEATURE_AI_FIRM_INTELLIGENCE",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "private_matter_ai",
   },
 };
 
@@ -187,12 +258,22 @@ export function isFeatureEnabled(
 ): boolean {
   if (!isKnownFlag(flag)) return false;
 
+  const def = FLAG_REGISTRY[flag];
+
+  // Parent gating: a child capability is never enabled unless its parent is too.
+  // Evaluated first so a child can never leak on with the parent off.
+  if (def.parent && !isFeatureEnabled(def.parent, context)) return false;
+
+  return resolveOwnFlag(def, context);
+}
+
+/** Resolve a single flag's own value (providers → env → default), ignoring any parent. */
+function resolveOwnFlag(def: FlagDefinition, context?: FeatureFlagContext): boolean {
   for (const provider of providers) {
-    const resolved = provider.resolve(flag, context);
+    const resolved = provider.resolve(def.key, context);
     if (typeof resolved === "boolean") return resolved;
   }
 
-  const def = FLAG_REGISTRY[flag];
   const envValue = process.env[def.envVar];
   if (envValue !== undefined) return parseBooleanEnv(envValue);
 
@@ -225,6 +306,20 @@ export function isDocumentSecureSharingEnabled(context?: FeatureFlagContext): bo
     isFeatureEnabled("document_workspace_v2", context) &&
     isFeatureEnabled("document_secure_sharing", context)
   );
+}
+
+/**
+ * Private Matter AI helpers. Parent gating is already enforced inside
+ * `isFeatureEnabled`, so a child (e.g. the Launchpad) is only reported enabled
+ * when BOTH `private_matter_ai` and the child flag resolve true. These never
+ * weaken auth/permission/tenancy, which are enforced server-side regardless.
+ */
+export function isPrivateMatterAiEnabled(context?: FeatureFlagContext): boolean {
+  return isFeatureEnabled("private_matter_ai", context);
+}
+
+export function isAiLaunchpadEnabled(context?: FeatureFlagContext): boolean {
+  return isFeatureEnabled("ai_launchpad", context);
 }
 
 /**

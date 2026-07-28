@@ -741,3 +741,220 @@ model DocumentShare {
   @@index([expiresAt, status])
   @@map("document_shares")
 }
+
+// ---------------------------------------------------------------------------
+// Private Matter AI (Milestone 3A) — governed, source-linked AI foundation.
+//
+// All tables are additive and tenant-owned: every record carries firm_id with a
+// firm-leading index. The model NEVER writes to domain tables; these records are
+// governed AI artifacts and telemetry for human review. No provider secrets and
+// no full raw document content are stored here (citations hold a locator and an
+// optional short excerpt from an already-authorised document version only).
+// FKs to existing models (firm/user/document/matter) are intentionally scalar so
+// this module is additive and decoupled; referential scope is enforced in the
+// application layer via the trusted TenantContext.
+// ---------------------------------------------------------------------------
+
+enum AiTaskType {
+  MATTER_SUMMARY
+  DOCUMENT_SUMMARY
+  MATTER_QUESTION
+  CLIENT_UPDATE_DRAFT
+  CHRONOLOGY_PROPOSAL
+  DEADLINE_CANDIDATE
+  BILLING_PROPOSAL
+}
+
+enum AiRiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  PROHIBITED
+}
+
+enum AiRunStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  DENIED
+}
+
+enum AiReviewState {
+  NOT_REQUIRED
+  REVIEW_REQUIRED
+  APPROVED
+  REJECTED
+}
+
+enum AiIncidentType {
+  POLICY_DENIED
+  CITATION_REJECTED
+  SCHEMA_INVALID
+  PROVIDER_FAILURE
+  BUDGET_EXCEEDED
+  LEAKAGE_SUSPECTED
+  KILL_SWITCH
+}
+
+enum AiIncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model AiSession {
+  id        String   @id @default(cuid())
+  firmId    String   @map("firm_id")
+  userId    String   @map("user_id")
+  matterId  String?  @map("matter_id")
+  label     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  runs AiRun[]
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@map("ai_sessions")
+}
+
+model AiPromptTemplate {
+  id           String     @id @default(cuid())
+  key          String
+  version      Int
+  task         AiTaskType
+  description  String
+  // Governed prompt body for provenance. Never contains client content.
+  body         String
+  outputSchema Json       @map("output_schema")
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  @@unique([key, version])
+  @@map("ai_prompt_templates")
+}
+
+model AiModelPolicy {
+  id              String   @id @default(cuid())
+  modelKey        String   @unique @map("model_key")
+  providerKey     String   @map("provider_key")
+  displayName     String   @map("display_name")
+  isApproved      Boolean  @default(false) @map("is_approved")
+  maxOutputTokens Int      @map("max_output_tokens")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@map("ai_model_policies")
+}
+
+model AiRun {
+  id            String        @id @default(cuid())
+  firmId        String        @map("firm_id")
+  userId        String        @map("user_id")
+  sessionId     String?       @map("session_id")
+  matterId      String?       @map("matter_id")
+  task          AiTaskType
+  risk          AiRiskLevel
+  status        AiRunStatus   @default(PENDING)
+  reviewState   AiReviewState @default(REVIEW_REQUIRED)
+  promptKey     String        @map("prompt_key")
+  promptVersion Int           @map("prompt_version")
+  modelKey      String        @map("model_key")
+  provider      String?
+  model         String?
+  policyReason  String?       @map("policy_reason")
+  // Sanitised failure category only (e.g. TIMEOUT); never raw provider errors.
+  errorCategory String?       @map("error_category")
+  inputTokens   Int?          @map("input_tokens")
+  outputTokens  Int?          @map("output_tokens")
+  latencyMs     Int?          @map("latency_ms")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  completedAt   DateTime?     @map("completed_at")
+
+  session   AiSession?   @relation(fields: [sessionId], references: [id])
+  artifact  AiArtifact?
+  citations AiCitation[]
+  usage     AiUsage?
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@index([firmId, status])
+  @@index([firmId, reviewState])
+  @@index([firmId, createdAt])
+  @@map("ai_runs")
+}
+
+model AiArtifact {
+  id          String        @id @default(cuid())
+  firmId      String        @map("firm_id")
+  runId       String        @unique @map("run_id")
+  task        AiTaskType
+  reviewState AiReviewState @default(REVIEW_REQUIRED)
+  // Governed AI output for human review. Derived, not authoritative.
+  content     Json
+  reviewedBy  String?       @map("reviewed_by")
+  reviewedAt  DateTime?     @map("reviewed_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  run       AiRun        @relation(fields: [runId], references: [id], onDelete: Cascade)
+  citations AiCitation[]
+
+  @@index([firmId])
+  @@index([firmId, reviewState])
+  @@map("ai_artifacts")
+}
+
+model AiCitation {
+  id                String   @id @default(cuid())
+  firmId            String   @map("firm_id")
+  runId             String   @map("run_id")
+  artifactId        String?  @map("artifact_id")
+  documentId        String   @map("document_id")
+  documentVersionId String   @map("document_version_id")
+  sourceTitle       String   @map("source_title")
+  locator           String
+  excerpt           String?
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  run      AiRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  artifact AiArtifact? @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+
+  @@index([firmId])
+  @@index([runId])
+  @@map("ai_citations")
+}
+
+model AiUsage {
+  id                 String   @id @default(cuid())
+  firmId             String   @map("firm_id")
+  runId              String   @unique @map("run_id")
+  task               AiTaskType
+  provider           String?
+  model              String?
+  inputTokens        Int      @default(0) @map("input_tokens")
+  outputTokens       Int      @default(0) @map("output_tokens")
+  latencyMs          Int      @default(0) @map("latency_ms")
+  estimatedCostPence Int?     @map("estimated_cost_pence")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  run AiRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([firmId])
+  @@index([firmId, createdAt])
+  @@map("ai_usage")
+}
+
+model AiIncident {
+  id        String             @id @default(cuid())
+  firmId    String             @map("firm_id")
+  runId     String?            @map("run_id")
+  type      AiIncidentType
+  severity  AiIncidentSeverity @default(LOW)
+  // Sanitised, non-confidential description only.
+  detail    String
+  createdAt DateTime           @default(now()) @map("created_at")
+
+  @@index([firmId])
+  @@index([firmId, createdAt])
+  @@map("ai_incidents")
+}

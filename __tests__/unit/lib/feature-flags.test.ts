@@ -204,7 +204,10 @@ describe("getClientSafeFlags — no leakage", () => {
     // Server-only capabilities are never in the client-safe representation.
     expect("async_bundle" in safe).toBe(false);
     expect("mobile_api_v1" in safe).toBe(false);
-    expect("private_matter_ai" in safe).toBe(false);
+    // Private Matter AI capability flags ARE client-safe: they gate UI and expose
+    // only product-capability booleans (never env var names, secrets or config).
+    expect("private_matter_ai" in safe).toBe(true);
+    expect("ai_launchpad" in safe).toBe(true);
   });
 
   it("returns only boolean values and never env var names or secrets", () => {
