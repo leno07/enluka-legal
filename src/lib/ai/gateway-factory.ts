@@ -89,6 +89,22 @@ function groundedResponse(request: AiModelRequest<unknown>): {
     };
   }
 
+  if (request.task === "DOCUMENT_SUMMARY") {
+    const chunk = chunks[0];
+    const src = chunk
+      ? { documentId: chunk.documentId, documentVersionId: chunk.documentVersionId, sourceLocator: chunk.locator, sourceWording: chunk.text.slice(0, 200) }
+      : null;
+    const candidates = src
+      ? [
+          { type: "PARTY" as const, label: "Party referenced in the document", detail: null, ...src, confidence: "MEDIUM" as const },
+          { type: "KEY_FACT" as const, label: "Key fact drawn from the source", detail: null, ...src, confidence: "MEDIUM" as const },
+          { type: "CHRONOLOGY_EVENT" as const, label: "Event for the matter chronology", detail: null, ...src, confidence: "MEDIUM" as const },
+          { type: "DOCUMENT_CLASSIFICATION" as const, label: "Suggested classification", detail: "COURT_ORDER", ...src, confidence: "HIGH" as const },
+        ]
+      : [];
+    return { output: { candidates, citations }, citations };
+  }
+
   if (request.task === "DEADLINE_CANDIDATE") {
     const chunk = chunks[0];
     const candidates = chunk

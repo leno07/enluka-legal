@@ -82,6 +82,49 @@ export const MatterQuestionOutput = z.object({
 export type MatterQuestionInputType = z.infer<typeof MatterQuestionInput>;
 export type MatterQuestionOutputType = z.infer<typeof MatterQuestionOutput>;
 
+// --- document_analysis_v1 (executable; atomic candidates) -------------------
+
+export const CANDIDATE_TYPES = [
+  "PARTY",
+  "KEY_FACT",
+  "OBLIGATION",
+  "MONETARY_AMOUNT",
+  "ISSUE",
+  "CHRONOLOGY_EVENT",
+  "TASK_PROPOSAL",
+  "DOCUMENT_CLASSIFICATION",
+  "METADATA_SUGGESTION",
+] as const;
+
+export const DocumentAnalysisInput = z.object({
+  matterId: z.string().min(1),
+  documentId: z.string().min(1),
+  documentVersionId: z.string().min(1),
+});
+
+const DocumentCandidateItem = z.object({
+  type: z.enum(CANDIDATE_TYPES),
+  label: z.string().min(1).max(500),
+  detail: z.string().max(2000).nullable().optional(),
+  documentId: z.string().min(1),
+  documentVersionId: z.string().min(1),
+  sourceLocator: z.string().min(1),
+  sourceWording: z.string().min(1).max(2000),
+  confidence: z.enum(["HIGH", "MEDIUM", "LOW"]).default("MEDIUM"),
+});
+
+export const DocumentAnalysisOutput = z.object({
+  candidates: z.array(DocumentCandidateItem).max(100),
+  citations: z.array(CitationSchema).max(100),
+});
+
+export type DocumentAnalysisOutputType = z.infer<typeof DocumentAnalysisOutput>;
+
+const DOCUMENT_ANALYSIS_BODY = `You are a governed legal-operations assistant for a UK law firm.
+From the supplied, authorised document version ONLY, extract ATOMIC candidates a professional can verify individually: parties, key facts, obligations, monetary amounts, issues, chronology events, task proposals, a document classification and metadata suggestions.
+For each candidate give its type, a short label, optional detail, the exact source wording and its locator. Do not invent facts and do not summarise into one block.
+Never take any action or state that anything has been changed. Cite every source. Return JSON matching the schema exactly.`;
+
 // --- deadline_candidates_v1 (executable; extraction only) -------------------
 
 export const DeadlineCandidatesInput = z.object({ matterId: z.string().min(1) });
@@ -137,10 +180,21 @@ const REGISTRY: readonly PromptDefinition[] = [
     version: 1,
     task: "DOCUMENT_SUMMARY",
     description: "Source-linked summary of a single authorised document version.",
-    body: "Registered in Milestone 3A; execution arrives with document indexing.",
+    body: "Registered in Milestone 3A; superseded by document_analysis_v1 for review.",
     inputSchema: z.object({ documentId: z.string(), documentVersionId: z.string() }),
     outputSchema: DOCUMENT_SUMMARY_OUTPUT,
     executable: false,
+    defaultModel: "balanced-private",
+  },
+  {
+    key: "document_analysis_v1",
+    version: 1,
+    task: "DOCUMENT_SUMMARY",
+    description: "Extract atomic, individually reviewable candidates from an authorised document version.",
+    body: DOCUMENT_ANALYSIS_BODY,
+    inputSchema: DocumentAnalysisInput,
+    outputSchema: DocumentAnalysisOutput,
+    executable: true,
     defaultModel: "balanced-private",
   },
   {

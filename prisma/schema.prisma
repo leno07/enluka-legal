@@ -1059,3 +1059,56 @@ model AiDeadlineCandidate {
   @@index([firmId, status])
   @@map("ai_deadline_candidates")
 }
+
+// ---------------------------------------------------------------------------
+// Document Intelligence Review (Milestone 3I). Additive. Atomic, individually
+// reviewable candidates extracted from an authorised document version — a party,
+// date, obligation, chronology event, classification, etc. Each is reviewed
+// (accept/edit/reject) beside its source; an accepted candidate becomes a proposal
+// for an ordinary domain service. The model never mutates domain data. Firm-scoped.
+// ---------------------------------------------------------------------------
+enum AiCandidateType {
+  PARTY
+  KEY_FACT
+  OBLIGATION
+  MONETARY_AMOUNT
+  ISSUE
+  CHRONOLOGY_EVENT
+  TASK_PROPOSAL
+  DOCUMENT_CLASSIFICATION
+  METADATA_SUGGESTION
+}
+
+enum AiCandidateStatus {
+  REVIEW_REQUIRED
+  ACCEPTED
+  REJECTED
+  EXECUTED
+  SUPERSEDED
+}
+
+model AiDocumentCandidate {
+  id                String            @id @default(cuid())
+  firmId            String            @map("firm_id")
+  matterId          String            @map("matter_id")
+  documentId        String            @map("document_id")
+  documentVersionId String            @map("document_version_id")
+  runId             String?           @map("run_id")
+  type              AiCandidateType
+  label             String
+  detail            String?
+  sourceLocator     String?           @map("source_locator")
+  sourceWording     String            @map("source_wording")
+  confidence        String            @default("MEDIUM")
+  status            AiCandidateStatus @default(REVIEW_REQUIRED)
+  reviewedById      String?           @map("reviewed_by_id")
+  resultRef         String?           @map("result_ref")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@index([firmId, documentVersionId])
+  @@index([firmId, status])
+  @@map("ai_document_candidates")
+}

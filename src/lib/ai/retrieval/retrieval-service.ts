@@ -114,6 +114,71 @@ export async function retrieveContext(
 }
 
 /**
+ * Distinct indexed document versions for a matter, firm-scoped, with their file
+ * name and chunk count. Lets the Document Intelligence UI offer only versions that
+ * can actually be analysed.
+ */
+export async function listIndexedDocuments(
+  db: PrismaClient,
+  tenant: TenantContext,
+  matterId: string,
+): Promise<ReadonlyArray<{ documentId: string; documentVersionId: string; fileName: string; chunks: number }>> {
+  const grouped = await db.aiDocumentChunk.groupBy({
+    by: ["documentId", "documentVersionId"],
+    where: { firmId: tenant.firmId, matterId },
+    _count: { _all: true },
+  });
+  if (grouped.length === 0) return [];
+  const docs = await db.document.findMany({
+    where: { id: { in: [...new Set(grouped.map((g) => g.documentId))] }, matter: { firmId: tenant.firmId } },
+    select: { id: true, fileName: true },
+  });
+  const titleById = new Map(docs.map((d) => [d.id, d.fileName]));
+  return grouped.map((g) => ({
+    documentId: g.documentId,
+    documentVersionId: g.documentVersionId,
+    fileName: titleById.get(g.documentId) ?? "Document",
+    chunks: g._count._all,
+  }));
+}
+
+/**
+ * All indexed chunks for a single document version, firm-scoped. Used by document
+ * analysis (which targets one version, not the whole matter). Empty if not indexed.
+ */
+export async function listVersionChunks(
+  db: PrismaClient,
+  tenant: TenantContext,
+  matterId: string,
+  documentVersionId: string,
+  limit = 40,
+): Promise<readonly AiContextChunk[]> {
+  const rows = await db.aiDocumentChunk.findMany({
+    where: { firmId: tenant.firmId, documentVersionId },
+    orderBy: { ordinal: "asc" },
+    take: limit,
+    select: { id: true, documentId: true, documentVersionId: true, locator: true, text: true, firmId: true },
+  });
+  const safe = rows.filter((r) => r.firmId === tenant.firmId);
+  if (safe.length === 0) return [];
+  const docs = await db.document.findMany({
+    where: { id: { in: [...new Set(safe.map((r) => r.documentId))] }, matter: { firmId: tenant.firmId } },
+    select: { id: true, fileName: true },
+  });
+  const titleById = new Map(docs.map((d) => [d.id, d.fileName]));
+  return safe.map((r) => ({
+    id: r.id,
+    firmId: tenant.firmId,
+    matterId,
+    documentId: r.documentId,
+    documentVersionId: r.documentVersionId,
+    title: titleById.get(r.documentId) ?? "Document",
+    locator: r.locator,
+    text: r.text,
+  }));
+}
+
+/**
  * Recent indexed chunks for a matter, firm-scoped, without a query. Used by the
  * matter-summary path (which has no query) to prefer indexed content over
  * metadata. Returns an empty list when nothing is indexed.
