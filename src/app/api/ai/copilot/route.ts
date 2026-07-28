@@ -7,7 +7,7 @@ import { isFeatureEnabled } from "@/lib/feature-flags";
 import { auditLog } from "@/lib/audit";
 import { askCopilot, getCopilotHistory } from "@/lib/ai/copilot-service";
 import { createPrismaAiStore } from "@/lib/ai/prisma-ai-store";
-import { createDefaultGateway } from "@/lib/ai/gateway-factory";
+import { createGateway } from "@/lib/ai/gateway-factory";
 import { aiErrorStatus, type AiErrorCode } from "@/lib/ai/domain-error";
 
 /**
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
       {
         db: prisma,
         run: {
-          gateway: createDefaultGateway(),
+          gateway: createGateway(),
           store: createPrismaAiStore(prisma),
           isPrivateMatterAiEnabled: () => true,
           audit: async (e) =>

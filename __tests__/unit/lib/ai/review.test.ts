@@ -99,7 +99,7 @@ describe("reviewArtifact", () => {
   it("approves: records reviewer, syncs the run and audits", async () => {
     const artifact = baseArtifact();
     const { db, runUpdates, audit } = makeDb([artifact]);
-    const res = await reviewArtifact({ db, audit: async (e) => audit.push(e) }, { tenant, artifactId: "art-1", decision: "APPROVE" });
+    const res = await reviewArtifact({ db, audit: async (e) => { audit.push(e); } }, { tenant, artifactId: "art-1", decision: "APPROVE" });
     expect(res.ok).toBe(true);
     if (res.ok) expect(res.value.reviewState).toBe("APPROVED");
     expect(artifact.reviewState).toBe("APPROVED");

@@ -1,15 +1,35 @@
 import type { AiModelRequest, SourceCitation } from "./contracts";
 import { DeterministicFakeProvider, ModelGateway } from "./model-gateway";
+import { AnthropicProvider } from "./anthropic-provider";
+import { isAnthropicConfigured } from "./model-catalogue";
+
+export type ProviderMode = "fake" | "live";
 
 /**
- * Assembles the model gateway used by the run service.
- *
- * Milestone 3A executes against a DETERMINISTIC FAKE provider that only ever
- * cites sources present in the authorised context. Production provider enablement
- * is out of scope for this milestone; the Anthropic adapter exists behind the
- * gateway contract (see anthropic-provider.ts) and is wired in a later milestone.
- * This keeps the whole pipeline testable now without any live model call.
+ * Resolve the provider mode. LIVE requires BOTH an explicit opt-in
+ * (`AI_PROVIDER_MODE=live`) AND a configured provider key. Anything else is the
+ * deterministic FAKE. This is fail-safe: no live model call can happen unless the
+ * environment is deliberately configured for it. Default is always fake.
  */
+export function resolveProviderMode(env: Record<string, string | undefined> = process.env): ProviderMode {
+  const optIn = (env.AI_PROVIDER_MODE ?? "").trim().toLowerCase() === "live";
+  return optIn && isAnthropicConfigured(env) ? "live" : "fake";
+}
+
+/**
+ * Assembles the model gateway used by the run service. FAKE by default; the live
+ * Anthropic adapter is used only when {@link resolveProviderMode} returns "live".
+ * The deterministic fake only ever cites sources present in the authorised
+ * context, so the whole pipeline is testable without any live model call.
+ */
+export function createGateway(env: Record<string, string | undefined> = process.env): ModelGateway {
+  if (resolveProviderMode(env) === "live") {
+    return new ModelGateway([new AnthropicProvider()]);
+  }
+  return new ModelGateway([new DeterministicFakeProvider(groundedResponse)]);
+}
+
+/** Always the deterministic fake gateway. Used by tests and evaluation harnesses. */
 export function createDefaultGateway(): ModelGateway {
   return new ModelGateway([new DeterministicFakeProvider(groundedResponse)]);
 }

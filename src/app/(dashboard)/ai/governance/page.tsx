@@ -12,6 +12,7 @@ import { PageLoading } from "@/components/lexsuite/loading";
 interface GovernanceView {
   killSwitchEngaged: boolean;
   providerAvailable: boolean;
+  providerMode: "fake" | "live";
   featureStates: { key: string; enabled: boolean }[];
   approvedModels: { modelKey: string; displayName: string; provider: string }[];
   prompts: { key: string; version: number; task: string; description: string; executable: boolean }[];
@@ -88,7 +89,10 @@ export default function AiGovernancePage() {
           </ul>
           <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-ink">
             <ShieldCheck className="size-3.5" aria-hidden />
-            Provider {g.providerAvailable ? "configured" : "not configured (safe preview mode)"}
+            Provider {g.providerAvailable ? "configured" : "not configured"} · mode{" "}
+            <span className={`font-medium ${g.providerMode === "live" ? "text-brand" : "text-muted-ink"}`}>
+              {g.providerMode === "live" ? "live" : "fake (safe preview)"}
+            </span>
           </p>
         </Card>
 

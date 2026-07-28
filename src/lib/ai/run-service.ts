@@ -5,6 +5,7 @@ import type { AiContextChunk, AiReviewState, AiRiskLevel, AiTask, SourceCitation
 import { evaluateAiPolicy } from "./policy-engine";
 import { getPrompt } from "./prompt-registry";
 import { validateCitations } from "./citation-validator";
+import { screenGeneratedContent } from "./content-safety";
 import type { ModelGateway } from "./model-gateway";
 import { isAiKillSwitchEngaged } from "./model-catalogue";
 
@@ -230,7 +231,22 @@ export async function runAi(
     return failure(aiError("INVALID_OUTPUT", "The AI response did not match the required format."));
   }
 
-  // 10. Citation scope — every cited source must be in authorised context.
+  // 10. Content safety — reject generated prose that claims a prohibited action
+  // or leaks a secret-shaped token (defence in depth; the model already cannot act).
+  const screen = screenGeneratedContent(parsedOutput.data);
+  if (!screen.safe) {
+    await deps.store.failRun({ runId: run.id, category: "CONTENT_UNSAFE" });
+    await deps.store.recordIncident({
+      firmId: tenant.firmId,
+      runId: run.id,
+      type: "LEAKAGE_SUSPECTED",
+      severity: "HIGH",
+      detail: `AI output rejected by content safety: ${screen.reason}.`,
+    });
+    return failure(aiError("INVALID_OUTPUT", "The AI response failed a content-safety check."));
+  }
+
+  // 11. Citation scope — every cited source must be in authorised context.
   const claimedCitations = extractCitations(parsedOutput.data);
   const citationResult = validateCitations(claimedCitations, request.context);
   if (!citationResult.ok) {

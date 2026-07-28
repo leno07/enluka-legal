@@ -7,7 +7,7 @@ import { isPrivateMatterAiEnabled } from "@/lib/feature-flags";
 import { auditLog } from "@/lib/audit";
 import { runAi } from "@/lib/ai/run-service";
 import { createPrismaAiStore } from "@/lib/ai/prisma-ai-store";
-import { createDefaultGateway } from "@/lib/ai/gateway-factory";
+import { createGateway } from "@/lib/ai/gateway-factory";
 import { buildMatterContext } from "@/lib/ai/matter-context";
 import { listRecentChunks } from "@/lib/ai/retrieval/retrieval-service";
 import { aiErrorStatus, type AiErrorCode } from "@/lib/ai/domain-error";
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     }
     const result = await runAi(
       {
-        gateway: createDefaultGateway(),
+        gateway: createGateway(),
         store: createPrismaAiStore(prisma),
         isPrivateMatterAiEnabled: () => true, // already checked above for this tenant
         audit: async (e) =>

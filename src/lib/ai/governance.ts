@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import type { TenantContext } from "@/lib/tenant-context";
 import { APPROVED_MODELS, isAiKillSwitchEngaged, isAnthropicConfigured } from "./model-catalogue";
+import { resolveProviderMode } from "./gateway-factory";
 import { listPromptSummaries } from "./prompt-registry";
 import { isFeatureEnabled, type FeatureFlagKey } from "@/lib/feature-flags";
 
@@ -18,6 +19,7 @@ const AI_FLAGS: readonly FeatureFlagKey[] = [
 export type GovernanceView = Readonly<{
   killSwitchEngaged: boolean;
   providerAvailable: boolean;
+  providerMode: "fake" | "live";
   featureStates: ReadonlyArray<{ key: string; enabled: boolean }>;
   approvedModels: ReadonlyArray<{ modelKey: string; displayName: string; provider: string }>;
   prompts: ReturnType<typeof listPromptSummaries>;
@@ -69,6 +71,7 @@ export async function buildGovernanceView(
   return {
     killSwitchEngaged: isAiKillSwitchEngaged(),
     providerAvailable: isAnthropicConfigured(),
+    providerMode: resolveProviderMode(),
     featureStates: AI_FLAGS.map((key) => ({ key, enabled: isFeatureEnabled(key, tenant) })),
     approvedModels: APPROVED_MODELS.map((m) => ({
       modelKey: m.modelKey,
