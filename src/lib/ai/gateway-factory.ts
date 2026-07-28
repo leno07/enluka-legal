@@ -138,6 +138,31 @@ function groundedResponse(request: AiModelRequest<unknown>): {
     return { output: { candidates, citations }, citations };
   }
 
+  if (request.task === "CLIENT_UPDATE_DRAFT") {
+    const output = {
+      draft:
+        chunks.length > 0
+          ? "Dear client, here is an update on the progress of your matter, based only on the documents currently on file. Please treat this draft as provisional until your solicitor has reviewed it."
+          : "There is not yet enough on file to prepare a client update for this matter.",
+      assumptions: chunks.length > 0 ? ["Assumes the sources on file are current and complete."] : [],
+      omissions: ["Any privileged or sensitive material has been left for your solicitor to include."],
+      citations,
+    };
+    return { output, citations };
+  }
+
+  if (request.task === "BILLING_PROPOSAL") {
+    const output = {
+      narrative:
+        chunks.length > 0
+          ? "Professional services in connection with this matter, including reviewing the documents on file and progressing the required steps, drafted for review before billing."
+          : "There is no recorded work on file from which to draft a billing narrative.",
+      basis: chunks.slice(0, 3).map((c) => `Work reflected by ${c.title}.`),
+      citations,
+    };
+    return { output, citations };
+  }
+
   if (request.task === "CONFLICT_PARTIES") {
     const enquiry =
       request.input && typeof request.input === "object" && "enquiryText" in request.input

@@ -33,16 +33,23 @@ interface RunResult {
   runId: string;
   reviewState: string;
   risk: string;
-  output: { summary: string; keyPoints: string[]; openQuestions: string[] };
+  output: Record<string, unknown> & { summary?: string; draft?: string; narrative?: string; keyPoints?: string[]; assumptions?: string[]; omissions?: string[]; basis?: string[] };
   citations: { sourceTitle: string; locator: string; excerpt?: string }[];
   provenance: { promptKey: string; promptVersion: number; modelKey: string; provider: string; generatedAt: string };
 }
+
+const GENERATORS = [
+  { promptKey: "matter_summary_v1", task: "MATTER_SUMMARY", label: "Matter summary" },
+  { promptKey: "client_update_draft_v1", task: "CLIENT_UPDATE_DRAFT", label: "Client update draft" },
+  { promptKey: "billing_narrative_v1", task: "BILLING_PROPOSAL", label: "Billing narrative" },
+] as const;
 
 export default function AiLaunchpadPage() {
   const enabled = useFeatureFlag("ai_launchpad");
   const intakeEnabled = useFeatureFlag("ai_intake");
   const { apiFetch } = useApi();
   const [matterId, setMatterId] = useState<string>("");
+  const [genIndex, setGenIndex] = useState(0);
   const [result, setResult] = useState<RunResult | null>(null);
 
   const state = useQuery<LaunchpadState>({
@@ -57,11 +64,13 @@ export default function AiLaunchpadPage() {
   });
 
   const run = useMutation({
-    mutationFn: (mId: string) =>
-      apiFetch("/api/ai/runs", {
+    mutationFn: (mId: string) => {
+      const g = GENERATORS[genIndex];
+      return apiFetch("/api/ai/runs", {
         method: "POST",
-        body: JSON.stringify({ task: "MATTER_SUMMARY", promptKey: "matter_summary_v1", matterId: mId }),
-      }) as Promise<RunResult>,
+        body: JSON.stringify({ task: g.task, promptKey: g.promptKey, matterId: mId }),
+      }) as Promise<RunResult>;
+    },
     onSuccess: (r) => setResult(r),
   });
 
@@ -146,7 +155,7 @@ export default function AiLaunchpadPage() {
           </section>
 
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5">
-            <h2 className="mb-3 font-serif text-lg">Summarise a matter from its sources</h2>
+            <h2 className="mb-3 font-serif text-lg">Generate from a matter&rsquo;s sources</h2>
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-sm">
                 <span className="mb-1 block text-muted-ink">Matter</span>
@@ -163,6 +172,16 @@ export default function AiLaunchpadPage() {
                   ))}
                 </select>
               </label>
+              <label className="text-sm">
+                <span className="mb-1 block text-muted-ink">Output</span>
+                <select
+                  value={genIndex}
+                  onChange={(e) => setGenIndex(Number(e.target.value))}
+                  className="rounded-[var(--radius-control)] border border-line bg-white px-3 py-2 text-sm"
+                >
+                  {GENERATORS.map((g, i) => (<option key={g.promptKey} value={i}>{g.label}</option>))}
+                </select>
+              </label>
               <button
                 type="button"
                 disabled={!matterId || run.isPending}
@@ -170,9 +189,10 @@ export default function AiLaunchpadPage() {
                 className="inline-flex items-center gap-2 rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-60"
               >
                 <Sparkles className="size-4" aria-hidden />
-                {run.isPending ? "Generating..." : "Generate summary"}
+                {run.isPending ? "Generating..." : "Generate"}
               </button>
             </div>
+            <p className="mt-2 text-xs text-muted-ink">Every result requires human review; a client update is never sent and a billing narrative never posts to a ledger from here.</p>
             {run.isError && (
               <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-rose-700">
                 <AlertTriangle className="size-4" aria-hidden />
@@ -191,14 +211,22 @@ export default function AiLaunchpadPage() {
                 <span className="rounded-full bg-paper px-2.5 py-1 text-xs text-muted-ink">Review: {result.reviewState.replace(/_/g, " ").toLowerCase()}</span>
                 <span className="rounded-full bg-paper px-2.5 py-1 text-xs text-muted-ink">Risk: {result.risk}</span>
               </div>
-              <h3 className="font-serif text-lg">Draft matter summary</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink">{result.output.summary}</p>
-              {result.output.keyPoints.length > 0 && (
+              <h3 className="font-serif text-lg">{GENERATORS[genIndex].label}</h3>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink">{result.output.summary ?? result.output.draft ?? result.output.narrative}</p>
+              {(() => {
+                const list = result.output.keyPoints ?? result.output.assumptions ?? result.output.basis;
+                const heading = result.output.keyPoints ? "Key points" : result.output.assumptions ? "Assumptions" : result.output.basis ? "Basis" : "";
+                return list && list.length > 0 ? (
+                  <div className="mt-3">
+                    <h4 className="text-xs uppercase tracking-wide text-muted-ink">{heading}</h4>
+                    <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink">{list.map((k, i) => <li key={i}>{k}</li>)}</ul>
+                  </div>
+                ) : null;
+              })()}
+              {result.output.omissions && result.output.omissions.length > 0 && (
                 <div className="mt-3">
-                  <h4 className="text-xs uppercase tracking-wide text-muted-ink">Key points</h4>
-                  <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink">
-                    {result.output.keyPoints.map((k, i) => <li key={i}>{k}</li>)}
-                  </ul>
+                  <h4 className="text-xs uppercase tracking-wide text-muted-ink">Deliberate omissions</h4>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-ink">{result.output.omissions.map((k, i) => <li key={i}>{k}</li>)}</ul>
                 </div>
               )}
               <div className="mt-4">

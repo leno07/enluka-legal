@@ -62,11 +62,32 @@ const DOCUMENT_SUMMARY_OUTPUT = z.object({
   citations: z.array(z.object({ documentId: z.string(), documentVersionId: z.string(), locator: z.string() })),
 });
 
-const CLIENT_UPDATE_DRAFT_OUTPUT = z.object({
-  draft: z.string(),
-  assumptions: z.array(z.string()),
-  citations: z.array(z.object({ documentId: z.string(), documentVersionId: z.string(), locator: z.string() })),
+export const ClientUpdateDraftInput = z.object({ matterId: z.string().min(1) });
+export const ClientUpdateDraftOutput = z.object({
+  draft: z.string().min(1).max(6000),
+  assumptions: z.array(z.string().min(1)).max(20),
+  omissions: z.array(z.string().min(1)).max(20),
+  citations: z.array(CitationSchema).max(50),
 });
+export type ClientUpdateDraftOutputType = z.infer<typeof ClientUpdateDraftOutput>;
+
+const CLIENT_UPDATE_DRAFT_BODY = `You are a governed legal-operations assistant for a UK law firm.
+Draft a clear, client-friendly update for the matter using ONLY the supplied, authorised facts. Cite each supporting source.
+State any assumptions and any facts you deliberately omitted (for privilege, confidentiality or sensitivity).
+Do NOT imply an outcome or certainty the sources do not support. Do NOT send anything — a fee earner reviews, edits and sends. Return JSON matching the schema exactly.`;
+
+export const BillingNarrativeInput = z.object({ matterId: z.string().min(1) });
+export const BillingNarrativeOutput = z.object({
+  narrative: z.string().min(1).max(4000),
+  basis: z.array(z.string().min(1)).max(30),
+  citations: z.array(CitationSchema).max(50),
+});
+export type BillingNarrativeOutputType = z.infer<typeof BillingNarrativeOutput>;
+
+const BILLING_NARRATIVE_BODY = `You are a governed legal-operations assistant for a UK law firm.
+Draft a proposed billing narrative for the matter's work using ONLY the supplied, authorised facts, in plain, defensible language suitable for a client bill.
+List the basis (the items of work the narrative reflects) and cite each supporting source.
+Do NOT invent work, amounts or rates. Do NOT post any ledger, move money or finalise a bill — a person reviews and a finance service does that. Return JSON matching the schema exactly.`;
 
 export const MatterQuestionInput = z.object({
   matterId: z.string().min(1),
@@ -226,11 +247,22 @@ const REGISTRY: readonly PromptDefinition[] = [
     key: "client_update_draft_v1",
     version: 1,
     task: "CLIENT_UPDATE_DRAFT",
-    description: "Draft a client update for human review. Registered only.",
-    body: "Registered in Milestone 3A; execution requires senior review workflow.",
-    inputSchema: z.object({ matterId: z.string() }),
-    outputSchema: CLIENT_UPDATE_DRAFT_OUTPUT,
-    executable: false,
+    description: "Draft a client-friendly update from authorised facts, for fee-earner review. No external send.",
+    body: CLIENT_UPDATE_DRAFT_BODY,
+    inputSchema: ClientUpdateDraftInput,
+    outputSchema: ClientUpdateDraftOutput,
+    executable: true,
+    defaultModel: "balanced-private",
+  },
+  {
+    key: "billing_narrative_v1",
+    version: 1,
+    task: "BILLING_PROPOSAL",
+    description: "Draft a proposed billing narrative from authorised facts, for finance review. No ledger posting.",
+    body: BILLING_NARRATIVE_BODY,
+    inputSchema: BillingNarrativeInput,
+    outputSchema: BillingNarrativeOutput,
+    executable: true,
     defaultModel: "balanced-private",
   },
   {
