@@ -2,6 +2,8 @@ import type { PrismaClient } from "@prisma/client";
 import type { TenantContext } from "@/lib/tenant-context";
 import { aiError, type AiError } from "./domain-error";
 import { failure, success, type Result } from "./result";
+import { evaluateAiPolicy } from "./policy-engine";
+import type { AiTask } from "./contracts";
 
 /**
  * Human-in-the-loop review of governed AI artifacts (Milestone 3C). This closes
@@ -54,7 +56,9 @@ export type ArtifactDetail = Readonly<{
   artifactId: string;
   runId: string;
   task: string;
+  matterId: string | null;
   reviewState: string;
+  allowActionProposal: boolean;
   content: unknown;
   reviewedBy: string | null;
   reviewedAt: string | null;
@@ -87,7 +91,7 @@ export async function getArtifactDetail(
       reviewedAt: true,
       citations: { select: { sourceTitle: true, locator: true, excerpt: true } },
       run: {
-        select: { promptKey: true, promptVersion: true, modelKey: true, provider: true, model: true, risk: true, createdAt: true },
+        select: { promptKey: true, promptVersion: true, modelKey: true, provider: true, model: true, risk: true, matterId: true, createdAt: true },
       },
     },
   });
@@ -95,11 +99,15 @@ export async function getArtifactDetail(
     return failure(aiError("NOT_FOUND", "AI artifact is not available."));
   }
 
+  const policy = evaluateAiPolicy({ task: artifact.task as AiTask, role: tenant.role });
+
   return success({
     artifactId: artifact.id,
     runId: artifact.runId,
     task: artifact.task,
+    matterId: artifact.run.matterId,
     reviewState: artifact.reviewState,
+    allowActionProposal: policy.allowActionProposal,
     content: artifact.content,
     reviewedBy: artifact.reviewedBy,
     reviewedAt: artifact.reviewedAt ? artifact.reviewedAt.toISOString() : null,

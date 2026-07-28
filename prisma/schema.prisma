@@ -985,3 +985,30 @@ model AiDocumentChunk {
   @@index([firmId, documentVersionId])
   @@map("ai_document_chunks")
 }
+
+// ---------------------------------------------------------------------------
+// Matter notes (Milestone 3E). Additive. A durable, human-owned record on a
+// matter. An AI_DERIVED note is created only when a reviewer ACCEPTS an already
+// APPROVED AI artifact — a human-triggered ordinary application service writes it;
+// the model never writes it. Firm-scoped with firm-leading indexes.
+// ---------------------------------------------------------------------------
+enum NoteSource {
+  MANUAL
+  AI_DERIVED
+}
+
+model MatterNote {
+  id            String     @id @default(cuid())
+  firmId        String     @map("firm_id")
+  matterId      String     @map("matter_id")
+  body          String
+  source        NoteSource @default(MANUAL)
+  aiArtifactId  String?    @map("ai_artifact_id")
+  createdById   String     @map("created_by_id")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@map("matter_notes")
+}

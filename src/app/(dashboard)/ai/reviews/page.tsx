@@ -15,7 +15,9 @@ interface Pending { artifactId: string; runId: string; task: string; matterId: s
 interface Detail {
   artifactId: string;
   task: string;
+  matterId: string | null;
   reviewState: string;
+  allowActionProposal: boolean;
   content: Record<string, unknown> & { summary?: string; answer?: string; keyPoints?: string[]; evidenceAvailable?: boolean };
   citations: { sourceTitle: string; locator: string; excerpt?: string }[];
   provenance: { promptKey: string; promptVersion: number; modelKey: string; provider: string | null; risk: string; generatedAt: string };
@@ -38,13 +40,29 @@ export default function AiReviewsPage() {
     enabled: enabled && !!selected,
   });
 
+  const [savedNote, setSavedNote] = useState(false);
+
   const review = useMutation({
     mutationFn: ({ artifactId, decision }: { artifactId: string; decision: "APPROVE" | "REJECT" }) =>
       apiFetch(`/api/ai/artifacts/${artifactId}/review`, { method: "POST", body: JSON.stringify({ decision }) }),
-    onSuccess: () => {
-      setSelected(null);
+    onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ["ai-reviews"] });
+      if (variables.decision === "REJECT") {
+        setSelected(null);
+      } else {
+        // Keep the artifact open so an approved proposal can be actioned.
+        qc.invalidateQueries({ queryKey: ["ai-artifact", variables.artifactId] });
+      }
     },
+  });
+
+  const accept = useMutation({
+    mutationFn: (artifactId: string) =>
+      apiFetch(`/api/ai/artifacts/${artifactId}/accept`, {
+        method: "POST",
+        body: JSON.stringify({ actionType: "SAVE_AS_MATTER_NOTE" }),
+      }),
+    onSuccess: () => setSavedNote(true),
   });
 
   if (!enabled) {
@@ -78,7 +96,7 @@ export default function AiReviewsPage() {
                 <li key={p.artifactId}>
                   <button
                     type="button"
-                    onClick={() => setSelected(p.artifactId)}
+                    onClick={() => { setSelected(p.artifactId); setSavedNote(false); }}
                     className={`w-full rounded-[var(--radius-control)] border px-3 py-2 text-left text-sm transition-colors ${selected === p.artifactId ? "border-brand bg-paper" : "border-line hover:bg-paper"}`}
                   >
                     <div className="font-medium text-ink">{p.task.replace(/_/g, " ").toLowerCase()}</div>
@@ -131,26 +149,50 @@ export default function AiReviewsPage() {
                 {d.provenance.promptKey} v{d.provenance.promptVersion} · {d.provenance.modelKey} · {d.provenance.provider ?? "n/a"} · {new Date(d.provenance.generatedAt).toLocaleString("en-GB")}
               </p>
 
-              {review.isError && <p className="mt-3 text-sm text-rose-700">{(review.error as Error).message}</p>}
+              {(review.isError || accept.isError) && (
+                <p className="mt-3 text-sm text-rose-700">{((review.error || accept.error) as Error)?.message}</p>
+              )}
 
-              <div className="mt-4 flex gap-2">
-                <button
-                  type="button"
-                  disabled={review.isPending}
-                  onClick={() => review.mutate({ artifactId: d.artifactId, decision: "APPROVE" })}
-                  className="inline-flex items-center gap-2 rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
-                >
-                  <CheckCircle2 className="size-4" aria-hidden /> Approve
-                </button>
-                <button
-                  type="button"
-                  disabled={review.isPending}
-                  onClick={() => review.mutate({ artifactId: d.artifactId, decision: "REJECT" })}
-                  className="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-paper disabled:opacity-60"
-                >
-                  <XCircle className="size-4" aria-hidden /> Reject
-                </button>
-              </div>
+              {d.reviewState === "REVIEW_REQUIRED" ? (
+                <div className="mt-4 flex gap-2">
+                  <button
+                    type="button"
+                    disabled={review.isPending}
+                    onClick={() => review.mutate({ artifactId: d.artifactId, decision: "APPROVE" })}
+                    className="inline-flex items-center gap-2 rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                  >
+                    <CheckCircle2 className="size-4" aria-hidden /> Approve
+                  </button>
+                  <button
+                    type="button"
+                    disabled={review.isPending}
+                    onClick={() => review.mutate({ artifactId: d.artifactId, decision: "REJECT" })}
+                    className="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-paper disabled:opacity-60"
+                  >
+                    <XCircle className="size-4" aria-hidden /> Reject
+                  </button>
+                </div>
+              ) : d.reviewState === "APPROVED" ? (
+                <div className="mt-4 space-y-2">
+                  <p className="inline-flex items-center gap-1.5 text-sm text-brand"><CheckCircle2 className="size-4" aria-hidden /> Approved</p>
+                  {savedNote ? (
+                    <p className="text-sm text-muted-ink">Saved as a matter note.</p>
+                  ) : d.allowActionProposal ? (
+                    <button
+                      type="button"
+                      disabled={accept.isPending}
+                      onClick={() => accept.mutate(d.artifactId)}
+                      className="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-brand px-4 py-2 text-sm font-medium text-brand hover:bg-paper disabled:opacity-60"
+                    >
+                      <FileText className="size-4" aria-hidden /> {accept.isPending ? "Saving..." : "Save as matter note"}
+                    </button>
+                  ) : (
+                    <p className="text-xs text-muted-ink">This result is informational only and cannot be actioned.</p>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-4 inline-flex items-center gap-1.5 text-sm text-muted-ink"><XCircle className="size-4" aria-hidden /> Rejected</p>
+              )}
             </>
           )}
         </section>
