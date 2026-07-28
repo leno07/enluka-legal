@@ -177,7 +177,7 @@ export default function AiReviewsPage() {
                   <p className="inline-flex items-center gap-1.5 text-sm text-brand"><CheckCircle2 className="size-4" aria-hidden /> Approved</p>
                   {savedNote ? (
                     <p className="text-sm text-muted-ink">Saved as a matter note.</p>
-                  ) : d.allowActionProposal ? (
+                  ) : (
                     <button
                       type="button"
                       disabled={accept.isPending}
@@ -186,8 +186,6 @@ export default function AiReviewsPage() {
                     >
                       <FileText className="size-4" aria-hidden /> {accept.isPending ? "Saving..." : "Save as matter note"}
                     </button>
-                  ) : (
-                    <p className="text-xs text-muted-ink">This result is informational only and cannot be actioned.</p>
                   )}
                 </div>
               ) : (

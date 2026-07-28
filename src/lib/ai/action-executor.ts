@@ -2,10 +2,8 @@ import type { PrismaClient } from "@prisma/client";
 import type { TenantContext } from "@/lib/tenant-context";
 import { aiError, type AiError } from "./domain-error";
 import { failure, success, type Result } from "./result";
-import { evaluateAiPolicy } from "./policy-engine";
 import { extractGeneratedText } from "./content-safety";
 import { createMatterNote } from "./matter-note-service";
-import type { AiTask } from "./contracts";
 
 /**
  * Governed action execution (Milestone 3E). Completes the pack's pipeline:
@@ -71,11 +69,10 @@ export async function acceptArtifactAction(
     return failure(aiError("CONFLICT", "This AI result must be approved before it can be actioned."));
   }
 
-  // The task's policy must permit an action proposal at all.
-  const policy = evaluateAiPolicy({ task: artifact.task as AiTask, role: tenant.role });
-  if (!policy.allowActionProposal) {
-    return failure(aiError("FORBIDDEN", "This kind of AI result cannot be turned into an action."));
-  }
+  // Per-action requirements. SAVE_AS_MATTER_NOTE is benign — archiving the
+  // human-approved output as a note — so it needs only an approved artifact.
+  // Future consequential actions (e.g. a deadline proposal) would additionally
+  // require the task policy's allowActionProposal; those are not yet implemented.
 
   const matterId = artifact.run.matterId;
   if (!matterId) {

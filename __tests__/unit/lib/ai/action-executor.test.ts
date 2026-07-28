@@ -82,12 +82,13 @@ describe("acceptArtifactAction", () => {
     if (!res.ok) expect(res.error.code).toBe("CONFLICT");
   });
 
-  it("refuses when the task's policy does not allow an action proposal", async () => {
-    // MATTER_SUMMARY has allowActionProposal = false.
-    const { db } = makeDb({ ...approvedSummary, task: "MATTER_SUMMARY", content: { summary: "s" } });
+  it("allows saving a low-risk summary as a note (benign action needs only approval)", async () => {
+    // SAVE_AS_MATTER_NOTE is benign, so it does not require the action-proposal
+    // policy flag — an approved MATTER_SUMMARY can be archived as a note.
+    const { db, notes } = makeDb({ ...approvedSummary, task: "MATTER_SUMMARY", content: { summary: "A reviewed summary." } });
     const res = await acceptArtifactAction({ db }, { tenant, artifactId: "art-1", actionType: "SAVE_AS_MATTER_NOTE" });
-    expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.error.code).toBe("FORBIDDEN");
+    expect(res.ok).toBe(true);
+    expect(notes[0].body).toContain("reviewed summary");
   });
 
   it("gives a safe 404 for another firm's artifact", async () => {
