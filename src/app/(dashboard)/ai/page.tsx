@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Sparkles, ShieldCheck, FileText, AlertTriangle, ScrollText, ClipboardCheck, MessageSquare } from "lucide-react";
+import { Sparkles, ShieldCheck, FileText, AlertTriangle, ScrollText, ClipboardCheck, MessageSquare, CalendarClock } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { useFeatureFlag } from "@/providers/feature-flags-provider";
 import { PageHeading } from "@/components/lexsuite/page-heading";
@@ -101,6 +101,10 @@ export default function AiLaunchpadPage() {
             <Link href="/ai/copilot" className="inline-flex items-center gap-1.5 text-brand hover:underline">
               <MessageSquare className="size-3.5" aria-hidden />
               Matter Copilot
+            </Link>
+            <Link href="/ai/deadlines" className="inline-flex items-center gap-1.5 text-brand hover:underline">
+              <CalendarClock className="size-3.5" aria-hidden />
+              Deadline Validation Studio
             </Link>
             <Link href="/ai/governance" className="inline-flex items-center gap-1.5 text-brand hover:underline">
               <ScrollText className="size-3.5" aria-hidden />

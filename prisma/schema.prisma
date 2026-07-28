@@ -1012,3 +1012,50 @@ model MatterNote {
   @@index([firmId, matterId])
   @@map("matter_notes")
 }
+
+// ---------------------------------------------------------------------------
+// Deadline Validation Studio (Milestone 3H). Additive. An AI-extracted deadline
+// CANDIDATE from a court order: the model extracts the obligation and wording;
+// deterministic rules calculate the date; a qualified human validates before any
+// key date is created. A candidate is never a key date until a validator approves
+// it. Firm-scoped with firm-leading indexes.
+// ---------------------------------------------------------------------------
+enum DeadlineCandidateStatus {
+  EXTRACTED
+  REVIEW_REQUIRED
+  APPROVED
+  EDITED
+  REJECTED
+  EXECUTED
+}
+
+model AiDeadlineCandidate {
+  id                  String                  @id @default(cuid())
+  firmId              String                  @map("firm_id")
+  matterId            String                  @map("matter_id")
+  runId               String?                 @map("run_id")
+  documentId          String?                 @map("document_id")
+  documentVersionId   String?                 @map("document_version_id")
+  sourceLocator       String?                 @map("source_locator")
+  sourceWording       String                  @map("source_wording")
+  obligation          String
+  responsibleParty    String?                 @map("responsible_party")
+  triggeringEvent     String?                 @map("triggering_event")
+  statedDate          DateTime?               @map("stated_date")
+  relativeRule        String?                 @map("relative_rule")
+  calculatedDate      DateTime?               @map("calculated_date")
+  calculationBasis    String?                 @map("calculation_basis")
+  calendarRuleVersion String?                 @map("calendar_rule_version")
+  confidence          String                  @default("MEDIUM")
+  status              DeadlineCandidateStatus  @default(REVIEW_REQUIRED)
+  validatedById       String?                 @map("validated_by_id")
+  validationReason    String?                 @map("validation_reason")
+  createdKeyDateId    String?                 @map("created_key_date_id")
+  createdAt           DateTime                @default(now()) @map("created_at")
+  updatedAt           DateTime                @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@index([firmId, status])
+  @@map("ai_deadline_candidates")
+}

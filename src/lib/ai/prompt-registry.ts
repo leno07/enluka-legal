@@ -82,6 +82,38 @@ export const MatterQuestionOutput = z.object({
 export type MatterQuestionInputType = z.infer<typeof MatterQuestionInput>;
 export type MatterQuestionOutputType = z.infer<typeof MatterQuestionOutput>;
 
+// --- deadline_candidates_v1 (executable; extraction only) -------------------
+
+export const DeadlineCandidatesInput = z.object({ matterId: z.string().min(1) });
+
+const DeadlineCandidateItem = z.object({
+  obligation: z.string().min(1).max(1000),
+  responsibleParty: z.string().max(200).optional(),
+  triggeringEvent: z.string().max(500).optional(),
+  /** An absolute date the order states, ISO (YYYY-MM-DD), if any. */
+  statedDate: z.string().max(40).nullable().optional(),
+  /** A relative expression the order uses, e.g. "28 days", if any. */
+  relativeRule: z.string().max(200).nullable().optional(),
+  documentId: z.string().min(1),
+  documentVersionId: z.string().min(1),
+  sourceLocator: z.string().min(1),
+  sourceWording: z.string().min(1).max(2000),
+  confidence: z.enum(["HIGH", "MEDIUM", "LOW"]).default("MEDIUM"),
+});
+
+export const DeadlineCandidatesOutput = z.object({
+  candidates: z.array(DeadlineCandidateItem).max(50),
+  citations: z.array(CitationSchema).max(50),
+});
+
+export type DeadlineCandidatesOutputType = z.infer<typeof DeadlineCandidatesOutput>;
+
+const DEADLINE_CANDIDATES_BODY = `You are a governed legal-operations assistant for a UK law firm.
+From the supplied, authorised court order sources ONLY, extract each obligation with a deadline as a CANDIDATE.
+For each candidate give: the obligation, the responsible party, the triggering event, any date the order STATES verbatim, any RELATIVE expression it uses (e.g. "28 days"), the exact source wording and its locator.
+Do NOT calculate final dates yourself and do NOT invent dates — the system calculates dates deterministically and a person validates them.
+Never state that a deadline has been created. Cite every source. Return JSON matching the schema exactly.`;
+
 const MATTER_QUESTIONS_BODY = `You are a governed legal-operations assistant for a UK law firm.
 Answer the question ONLY from the supplied, authorised matter sources. Do not use outside knowledge.
 Cite every supporting source by its documentId, documentVersionId and locator.
@@ -110,6 +142,17 @@ const REGISTRY: readonly PromptDefinition[] = [
     outputSchema: DOCUMENT_SUMMARY_OUTPUT,
     executable: false,
     defaultModel: "balanced-private",
+  },
+  {
+    key: "deadline_candidates_v1",
+    version: 1,
+    task: "DEADLINE_CANDIDATE",
+    description: "Extract deadline candidates from an authorised court order (extraction only; dates are calculated deterministically and validated by a human).",
+    body: DEADLINE_CANDIDATES_BODY,
+    inputSchema: DeadlineCandidatesInput,
+    outputSchema: DeadlineCandidatesOutput,
+    executable: true,
+    defaultModel: "high-accuracy-private",
   },
   {
     key: "client_update_draft_v1",

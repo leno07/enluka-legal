@@ -89,6 +89,39 @@ function groundedResponse(request: AiModelRequest<unknown>): {
     };
   }
 
+  if (request.task === "DEADLINE_CANDIDATE") {
+    const chunk = chunks[0];
+    const candidates = chunk
+      ? [
+          {
+            obligation: "File and serve witness statements of fact",
+            responsibleParty: "Claimant",
+            triggeringEvent: "date of this order",
+            statedDate: "2026-04-14",
+            relativeRule: null,
+            documentId: chunk.documentId,
+            documentVersionId: chunk.documentVersionId,
+            sourceLocator: chunk.locator,
+            sourceWording: chunk.text.slice(0, 200),
+            confidence: "HIGH" as const,
+          },
+          {
+            obligation: "Exchange expert reports",
+            responsibleParty: "Both parties",
+            triggeringEvent: "service of witness statements",
+            statedDate: null,
+            relativeRule: "28 days",
+            documentId: chunk.documentId,
+            documentVersionId: chunk.documentVersionId,
+            sourceLocator: chunk.locator,
+            sourceWording: chunk.text.slice(0, 200),
+            confidence: "MEDIUM" as const,
+          },
+        ]
+      : [];
+    return { output: { candidates, citations }, citations };
+  }
+
   // Other tasks are not executable yet; return a minimal grounded shape.
   return { output: { summary: "", citations }, citations };
 }
