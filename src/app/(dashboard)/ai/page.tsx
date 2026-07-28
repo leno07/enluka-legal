@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Sparkles, ShieldCheck, FileText, AlertTriangle, ScrollText } from "lucide-react";
+import { Sparkles, ShieldCheck, FileText, AlertTriangle, ScrollText, ClipboardCheck } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { useFeatureFlag } from "@/providers/feature-flags-provider";
 import { PageHeading } from "@/components/lexsuite/page-heading";
@@ -102,11 +102,10 @@ export default function AiLaunchpadPage() {
               <ScrollText className="size-3.5" aria-hidden />
               AI Governance Centre
             </Link>
-            {(s?.pendingReviewCount ?? 0) > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brass/15 px-2.5 py-1 text-brass">
-                {s?.pendingReviewCount} awaiting review
-              </span>
-            )}
+            <Link href="/ai/reviews" className="inline-flex items-center gap-1.5 text-brand hover:underline">
+              <ClipboardCheck className="size-3.5" aria-hidden />
+              Action Review{(s?.pendingReviewCount ?? 0) > 0 ? ` (${s?.pendingReviewCount} awaiting)` : ""}
+            </Link>
           </div>
 
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5">

@@ -6,6 +6,7 @@ export type AiErrorCode =
   | "UNAUTHENTICATED"
   | "FORBIDDEN"
   | "NOT_FOUND"
+  | "CONFLICT"
   | "INVALID_INPUT"
   | "INVALID_OUTPUT"
   | "POLICY_DENIED"
@@ -44,6 +45,8 @@ export function aiErrorStatus(code: AiErrorCode): number {
       return 403;
     case "NOT_FOUND":
       return 404;
+    case "CONFLICT":
+      return 409;
     case "INVALID_INPUT":
       return 400;
     case "BUDGET_EXCEEDED":
