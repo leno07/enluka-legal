@@ -138,6 +138,18 @@ function groundedResponse(request: AiModelRequest<unknown>): {
     return { output: { candidates, citations }, citations };
   }
 
+  if (request.task === "CONFLICT_PARTIES") {
+    const enquiry =
+      request.input && typeof request.input === "object" && "enquiryText" in request.input
+        ? String((request.input as { enquiryText: unknown }).enquiryText)
+        : "";
+    // Deterministic heuristic: capitalised multi-word sequences look like names.
+    const matches = enquiry.match(/\b([A-Z][A-Za-z&.'-]+(?:\s+[A-Z][A-Za-z&.'-]+)*)\b/g) ?? [];
+    const stop = new Set(["The", "A", "An", "We", "I", "Our", "Their", "This"]);
+    const names = [...new Set(matches.filter((m) => m.split(/\s+/).length >= 2 && !stop.has(m)))].slice(0, 100);
+    return { output: { names, citations: [] }, citations: [] };
+  }
+
   // Other tasks are not executable yet; return a minimal grounded shape.
   return { output: { summary: "", citations }, citations };
 }

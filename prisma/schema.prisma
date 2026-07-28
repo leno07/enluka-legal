@@ -763,6 +763,7 @@ enum AiTaskType {
   CHRONOLOGY_PROPOSAL
   DEADLINE_CANDIDATE
   BILLING_PROPOSAL
+  CONFLICT_PARTIES
 }
 
 enum AiRiskLevel {
@@ -1111,4 +1112,54 @@ model AiDocumentCandidate {
   @@index([firmId, documentVersionId])
   @@index([firmId, status])
   @@map("ai_document_candidates")
+}
+
+// ---------------------------------------------------------------------------
+// Client Intake & Conflict (Milestone 3J). Additive. The AI may extract related
+// party names; a DETERMINISTIC search matches them against the firm's existing
+// parties; a human reviews each POTENTIAL conflict and clears or confirms it. The
+// AI never decides that a conflict is cleared. Firm-scoped.
+// ---------------------------------------------------------------------------
+enum ConflictCandidateStatus {
+  REVIEW_REQUIRED
+  CLEARED
+  CONFLICTED
+  WAIVED
+}
+
+model AiConflictCheck {
+  id            String   @id @default(cuid())
+  firmId        String   @map("firm_id")
+  matterId      String?  @map("matter_id")
+  requestedById String   @map("requested_by_id")
+  runId         String?  @map("run_id")
+  inputNames    String   @map("input_names")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@map("ai_conflict_checks")
+}
+
+model AiConflictCandidate {
+  id                String                  @id @default(cuid())
+  firmId            String                  @map("firm_id")
+  checkId           String                  @map("check_id")
+  inputName         String                  @map("input_name")
+  matchedName       String                  @map("matched_name")
+  matchedPartyKind  String                  @map("matched_party_kind")
+  matchedPartyId    String                  @map("matched_party_id")
+  matchedReference  String?                 @map("matched_reference")
+  matchType         String                  @map("match_type")
+  strength          Float
+  status            ConflictCandidateStatus @default(REVIEW_REQUIRED)
+  reviewedById      String?                 @map("reviewed_by_id")
+  reason            String?
+  createdAt         DateTime                @default(now()) @map("created_at")
+  updatedAt         DateTime                @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, checkId])
+  @@index([firmId, status])
+  @@map("ai_conflict_candidates")
 }

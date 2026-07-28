@@ -82,6 +82,20 @@ export const MatterQuestionOutput = z.object({
 export type MatterQuestionInputType = z.infer<typeof MatterQuestionInput>;
 export type MatterQuestionOutputType = z.infer<typeof MatterQuestionOutput>;
 
+// --- conflict_parties_v1 (executable; name extraction only) -----------------
+
+export const ConflictPartiesInput = z.object({ enquiryText: z.string().min(1).max(20000) });
+export const ConflictPartiesOutput = z.object({
+  names: z.array(z.string().min(1).max(200)).max(100),
+  citations: z.array(CitationSchema).max(50),
+});
+export type ConflictPartiesOutputType = z.infer<typeof ConflictPartiesOutput>;
+
+const CONFLICT_PARTIES_BODY = `You are a governed legal-operations assistant for a UK law firm.
+From the enquiry text ONLY, extract the names of every party mentioned: the prospective client, opponents, related companies and individuals.
+Return only names, exactly as written, with no analysis. Do NOT decide whether there is a conflict — a deterministic search and a human handle that.
+Return JSON matching the schema exactly.`;
+
 // --- document_analysis_v1 (executable; atomic candidates) -------------------
 
 export const CANDIDATE_TYPES = [
@@ -217,6 +231,17 @@ const REGISTRY: readonly PromptDefinition[] = [
     inputSchema: z.object({ matterId: z.string() }),
     outputSchema: CLIENT_UPDATE_DRAFT_OUTPUT,
     executable: false,
+    defaultModel: "balanced-private",
+  },
+  {
+    key: "conflict_parties_v1",
+    version: 1,
+    task: "CONFLICT_PARTIES",
+    description: "Extract party names from an enquiry for a deterministic conflict search (extraction only).",
+    body: CONFLICT_PARTIES_BODY,
+    inputSchema: ConflictPartiesInput,
+    outputSchema: ConflictPartiesOutput,
+    executable: true,
     defaultModel: "balanced-private",
   },
   {

@@ -154,6 +154,22 @@ const RULES: Readonly<Record<AiTask, PolicyRule>> = {
       auditEvent: "ai.billing-proposal.generated",
     },
   },
+  CONFLICT_PARTIES: {
+    // The AI only EXTRACTS candidate party names for a deterministic conflict
+    // search. It never clears a conflict (a prohibited autonomous action).
+    roles: INTERNAL,
+    decision: {
+      risk: "LOW",
+      permittedModels: ["balanced-private", "fast-private"],
+      maximumContextCharacters: 40_000,
+      maximumOutputTokens: 1_000,
+      humanReview: "REVIEW_REQUIRED",
+      artifactRetentionDays: 30,
+      allowSave: true,
+      allowActionProposal: false,
+      auditEvent: "ai.conflict-parties.extracted",
+    },
+  },
 };
 
 /**
