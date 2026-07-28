@@ -9,9 +9,11 @@ import {
   HeartHandshake,
   LineChart,
   Settings2,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import { canSeeFinance, canSeeInsights, canSeeControlCentre } from "@/lib/ui-visibility";
+import type { FeatureFlagKey } from "@/lib/feature-flags";
 
 /**
  * Intent-based navigation for the new shell (Milestone 2A, Part C).
@@ -28,6 +30,8 @@ export interface NavItem {
   description: string;
   /** UI visibility rule; omitted => visible to every authenticated role. */
   visible?: (role: Role) => boolean;
+  /** Optional client-safe feature flag gating display (checked in the shell). */
+  flag?: FeatureFlagKey;
   /** Routes implemented today vs. planned for later milestones. */
   status: "live" | "planned";
 }
@@ -41,6 +45,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Time & Money", href: "/finance", icon: Landmark, description: "WIP, billing and ledgers", visible: canSeeFinance, status: "live" },
   { label: "Relationships", href: "/relationships", icon: HeartHandshake, description: "Client care and loyalty", visible: canSeeInsights, status: "live" },
   { label: "Insights", href: "/insights", icon: LineChart, description: "Reporting and analytics", visible: canSeeInsights, status: "live" },
+  { label: "Enluka AI", href: "/ai", icon: Sparkles, description: "Governed AI assistance", flag: "ai_launchpad", status: "live" },
   { label: "Control Centre", href: "/admin", icon: Settings2, description: "Firm, users and audit", visible: canSeeControlCentre, status: "live" },
 ];
 

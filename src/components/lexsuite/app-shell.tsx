@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Menu, LogOut } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
+import { useFeatureFlags } from "@/providers/feature-flags-provider";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ROLE_LABELS } from "@/lib/roles";
 import { cn } from "@/lib/utils";
@@ -114,12 +115,14 @@ function UserFooter({
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const flags = useFeatureFlags();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // The dashboard layout already guards authentication; render plainly if absent.
   if (!user) return <>{children}</>;
 
-  const items = visibleNavFor(user.role);
+  // Role visibility first, then hide any flag-gated item whose flag is off.
+  const items = visibleNavFor(user.role).filter((i) => !i.flag || flags[i.flag] === true);
   const current = activeHref(pathname);
   const name = `${user.firstName} ${user.lastName}`.trim();
   const meta = `${ROLE_LABELS[user.role]} · ${user.firmName}`;
