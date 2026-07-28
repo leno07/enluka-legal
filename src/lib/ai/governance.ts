@@ -22,6 +22,7 @@ export type GovernanceView = Readonly<{
   approvedModels: ReadonlyArray<{ modelKey: string; displayName: string; provider: string }>;
   prompts: ReturnType<typeof listPromptSummaries>;
   usage: { totalRuns: number; totalInputTokens: number; totalOutputTokens: number };
+  index: { chunks: number; documentVersions: number };
   reviewStates: ReadonlyArray<{ state: string; count: number }>;
   runStatuses: ReadonlyArray<{ status: string; count: number }>;
   recentIncidents: ReadonlyArray<{ type: string; severity: string; detail: string; createdAt: string }>;
@@ -35,7 +36,7 @@ export async function buildGovernanceView(
   db: PrismaClient,
   tenant: TenantContext,
 ): Promise<GovernanceView> {
-  const [runStatusGroups, reviewGroups, usageAgg, incidents] = await Promise.all([
+  const [runStatusGroups, reviewGroups, usageAgg, incidents, chunkCount, indexedVersions] = await Promise.all([
     db.aiRun.groupBy({
       by: ["status"],
       where: { firmId: tenant.firmId },
@@ -57,6 +58,12 @@ export async function buildGovernanceView(
       take: 10,
       select: { type: true, severity: true, detail: true, createdAt: true },
     }),
+    db.aiDocumentChunk.count({ where: { firmId: tenant.firmId } }),
+    db.aiDocumentChunk.findMany({
+      where: { firmId: tenant.firmId },
+      distinct: ["documentVersionId"],
+      select: { documentVersionId: true },
+    }),
   ]);
 
   return {
@@ -74,6 +81,7 @@ export async function buildGovernanceView(
       totalInputTokens: usageAgg._sum.inputTokens ?? 0,
       totalOutputTokens: usageAgg._sum.outputTokens ?? 0,
     },
+    index: { chunks: chunkCount, documentVersions: indexedVersions.length },
     reviewStates: reviewGroups.map((g) => ({ state: g.reviewState, count: g._count._all })),
     runStatuses: runStatusGroups.map((g) => ({ status: g.status, count: g._count._all })),
     recentIncidents: incidents.map((i) => ({

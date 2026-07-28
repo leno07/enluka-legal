@@ -22,6 +22,15 @@ export type PromptDefinition = Readonly<{
   defaultModel: string;
 }>;
 
+/** Citation shape shared by executable prompts; matches SourceCitation. */
+const CitationSchema = z.object({
+  documentId: z.string().min(1),
+  documentVersionId: z.string().min(1),
+  sourceTitle: z.string().min(1),
+  locator: z.string().min(1),
+  excerpt: z.string().max(500).optional(),
+});
+
 // --- matter_summary_v1 (executable) ----------------------------------------
 
 export const MatterSummaryInput = z.object({
@@ -33,17 +42,7 @@ export const MatterSummaryOutput = z.object({
   summary: z.string().min(1).max(4000),
   keyPoints: z.array(z.string().min(1)).max(12),
   openQuestions: z.array(z.string().min(1)).max(12),
-  citations: z
-    .array(
-      z.object({
-        documentId: z.string().min(1),
-        documentVersionId: z.string().min(1),
-        sourceTitle: z.string().min(1),
-        locator: z.string().min(1),
-        excerpt: z.string().max(500).optional(),
-      }),
-    )
-    .max(50),
+  citations: z.array(CitationSchema).max(50),
 });
 
 export type MatterSummaryInputType = z.infer<typeof MatterSummaryInput>;
@@ -69,11 +68,25 @@ const CLIENT_UPDATE_DRAFT_OUTPUT = z.object({
   citations: z.array(z.object({ documentId: z.string(), documentVersionId: z.string(), locator: z.string() })),
 });
 
-const MATTER_QUESTIONS_OUTPUT = z.object({
-  answer: z.string(),
-  citations: z.array(z.object({ documentId: z.string(), documentVersionId: z.string(), locator: z.string() })),
+export const MatterQuestionInput = z.object({
+  matterId: z.string().min(1),
+  question: z.string().min(1).max(2000),
+});
+
+export const MatterQuestionOutput = z.object({
+  answer: z.string().min(1).max(4000),
+  citations: z.array(CitationSchema).max(50),
   evidenceAvailable: z.boolean(),
 });
+
+export type MatterQuestionInputType = z.infer<typeof MatterQuestionInput>;
+export type MatterQuestionOutputType = z.infer<typeof MatterQuestionOutput>;
+
+const MATTER_QUESTIONS_BODY = `You are a governed legal-operations assistant for a UK law firm.
+Answer the question ONLY from the supplied, authorised matter sources. Do not use outside knowledge.
+Cite every supporting source by its documentId, documentVersionId and locator.
+If the sources do not answer the question, set evidenceAvailable to false and say the evidence is unavailable rather than guessing.
+Never give final legal advice, never propose deadlines, and never take any action. Return JSON matching the schema exactly.`;
 
 const REGISTRY: readonly PromptDefinition[] = [
   {
@@ -113,11 +126,11 @@ const REGISTRY: readonly PromptDefinition[] = [
     key: "matter_questions_v1",
     version: 1,
     task: "MATTER_QUESTION",
-    description: "Answer a question strictly from authorised matter context. Registered only.",
-    body: "Registered in Milestone 3A; execution arrives with source-grounded retrieval.",
-    inputSchema: z.object({ matterId: z.string(), question: z.string() }),
-    outputSchema: MATTER_QUESTIONS_OUTPUT,
-    executable: false,
+    description: "Answer a question strictly from authorised, retrieved matter context.",
+    body: MATTER_QUESTIONS_BODY,
+    inputSchema: MatterQuestionInput,
+    outputSchema: MatterQuestionOutput,
+    executable: true,
     defaultModel: "balanced-private",
   },
 ];

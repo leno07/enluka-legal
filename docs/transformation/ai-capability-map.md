@@ -21,7 +21,7 @@ Parent gating is enforced in `isFeatureEnabled`: a child never resolves true unl
 | --- | --- | --- | --- | --- |
 | MATTER_SUMMARY | `matter_summary_v1` | LOW | Yes (fake provider) | Required |
 | DOCUMENT_SUMMARY | `document_summary_v1` | LOW | Registered only | Required |
-| MATTER_QUESTION | `matter_questions_v1` | LOW | Registered only | Required |
+| MATTER_QUESTION | `matter_questions_v1` | LOW | Yes (3B, source-grounded via Matter Copilot) | Required |
 | CLIENT_UPDATE_DRAFT | `client_update_draft_v1` | MEDIUM | Registered only | Required |
 | CHRONOLOGY_PROPOSAL | — | MEDIUM | Not yet | Required |
 | DEADLINE_CANDIDATE | — | HIGH | Not yet | Required |

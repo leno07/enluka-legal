@@ -44,6 +44,31 @@ function groundedResponse(request: AiModelRequest<unknown>): {
     return { output, citations };
   }
 
-  // Other tasks are not executable in 3A; return a minimal grounded shape.
+  if (request.task === "MATTER_QUESTION") {
+    const question =
+      request.input && typeof request.input === "object" && "question" in request.input
+        ? String((request.input as { question: unknown }).question)
+        : "your question";
+    if (chunks.length === 0) {
+      return {
+        output: {
+          answer: "The authorised sources for this matter do not contain evidence to answer this question.",
+          citations: [],
+          evidenceAvailable: false,
+        },
+        citations: [],
+      };
+    }
+    return {
+      output: {
+        answer: `Based only on the authorised sources, here is a draft response to "${question}" for you to verify.`,
+        citations,
+        evidenceAvailable: true,
+      },
+      citations,
+    };
+  }
+
+  // Other tasks are not executable yet; return a minimal grounded shape.
   return { output: { summary: "", citations }, citations };
 }

@@ -16,6 +16,7 @@ interface GovernanceView {
   approvedModels: { modelKey: string; displayName: string; provider: string }[];
   prompts: { key: string; version: number; task: string; description: string; executable: boolean }[];
   usage: { totalRuns: number; totalInputTokens: number; totalOutputTokens: number };
+  index: { chunks: number; documentVersions: number };
   reviewStates: { state: string; count: number }[];
   runStatuses: { status: string; count: number }[];
   recentIncidents: { type: string; severity: string; detail: string; createdAt: string }[];
@@ -55,10 +56,11 @@ export default function AiGovernancePage() {
         <InlineAlert variant="danger" title="Kill switch engaged">All AI execution is currently disabled firm-wide.</InlineAlert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-4">
         <Stat label="Total runs" value={String(g.usage.totalRuns)} />
-        <Stat label="Input tokens" value={g.usage.totalInputTokens.toLocaleString("en-GB")} />
         <Stat label="Output tokens" value={g.usage.totalOutputTokens.toLocaleString("en-GB")} />
+        <Stat label="Indexed chunks" value={g.index.chunks.toLocaleString("en-GB")} />
+        <Stat label="Indexed documents" value={String(g.index.documentVersions)} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

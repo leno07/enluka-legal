@@ -9,6 +9,7 @@ import { runAi } from "@/lib/ai/run-service";
 import { createPrismaAiStore } from "@/lib/ai/prisma-ai-store";
 import { createDefaultGateway } from "@/lib/ai/gateway-factory";
 import { buildMatterContext } from "@/lib/ai/matter-context";
+import { listRecentChunks } from "@/lib/ai/retrieval/retrieval-service";
 import { aiErrorStatus, type AiErrorCode } from "@/lib/ai/domain-error";
 import type { AiTask } from "@/lib/ai/contracts";
 
@@ -55,7 +56,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const context = await buildMatterContext(prisma, ctx, body.matterId);
+    // Prefer indexed source content (Milestone 3B); fall back to matter metadata.
+    let context = await listRecentChunks(prisma, ctx, body.matterId, 12);
+    if (context.length === 0) {
+      context = [...(await buildMatterContext(prisma, ctx, body.matterId))];
+    }
     const result = await runAi(
       {
         gateway: createDefaultGateway(),

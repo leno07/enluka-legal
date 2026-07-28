@@ -958,3 +958,30 @@ model AiIncident {
   @@index([firmId, createdAt])
   @@map("ai_incidents")
 }
+
+// ---------------------------------------------------------------------------
+// Source-grounded retrieval index (Milestone 3B). Additive. Permission-filtered:
+// every chunk carries firm_id (and matter_id) with firm-leading indexes so
+// retrieval can never cross a firm or an unauthorised matter. Holds extracted
+// text chunks of an ACTIVE document version for lexical retrieval. Text here is
+// already-authorised document content; access is always re-checked at query time
+// via the trusted TenantContext.
+// ---------------------------------------------------------------------------
+model AiDocumentChunk {
+  id                String   @id @default(cuid())
+  firmId            String   @map("firm_id")
+  matterId          String?  @map("matter_id")
+  documentId        String   @map("document_id")
+  documentVersionId String   @map("document_version_id")
+  ordinal           Int
+  locator           String
+  text              String
+  tokenEstimate     Int      @map("token_estimate")
+  indexedAt         DateTime @default(now()) @map("indexed_at")
+
+  @@unique([documentVersionId, ordinal])
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@index([firmId, documentVersionId])
+  @@map("ai_document_chunks")
+}
