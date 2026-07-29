@@ -95,6 +95,7 @@ const SOLICITOR_NAV: readonly WorkspaceNavGroup[] = [
       { label: "Calendar", href: "/calendar", description: "Hearings and key dates", status: "live" },
       { label: "Time and Money", href: "/finance", description: "WIP, billing and ledgers", capability: "finance.operations", status: "live" },
       { label: "Enluka AI", href: "/ai", description: "Governed AI assistance", capability: "ai.prepare", status: "live" },
+      { label: "Legal Research", href: "/research", description: "Governed authority research", capability: "matter.confidentialContent", status: "planned" },
     ],
   },
 ];
@@ -112,6 +113,7 @@ const PARALEGAL_NAV: readonly WorkspaceNavGroup[] = [
       { label: "Calendar", href: "/calendar", description: "Key dates and reminders", status: "live" },
       { label: "Clients", href: "/clients", description: "People and organisations", status: "live" },
       { label: "Enluka AI", href: "/ai", description: "Governed AI preparation", capability: "ai.prepare", status: "live" },
+      { label: "Legal Research", href: "/research", description: "Governed authority research", capability: "matter.confidentialContent", status: "planned" },
     ],
   },
 ];
