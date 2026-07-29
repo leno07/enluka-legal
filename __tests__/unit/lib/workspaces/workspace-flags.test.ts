@@ -51,6 +51,7 @@ const ENV: Record<FeatureFlagKey, string> = {
   sanctions_ongoing_monitoring: "FEATURE_SANCTIONS_ONGOING_MONITORING",
   aml_provider_integration: "FEATURE_AML_PROVIDER_INTEGRATION",
   infotrack_ecos_integration: "FEATURE_INFOTRACK_ECOS_INTEGRATION",
+  uk_sanctions_ingestion: "FEATURE_UK_SANCTIONS_INGESTION",
 };
 
 const WORKSPACE_FLAGS_3M: FeatureFlagKey[] = [

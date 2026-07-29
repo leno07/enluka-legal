@@ -155,31 +155,10 @@ export class FixtureSanctionsSourceAdapter implements SanctionsSourceAdapter {
 }
 
 /**
- * Future adapter for the official UK Sanctions List (OFSI consolidated list). It
- * is defined to demonstrate the contract can consume the official machine-readable
- * formats, but it invents no endpoints and performs no live retrieval in 3N.
- * Milestone 3O will implement XML/CSV parsing behind the uk_sanctions_screening
- * flag, after the source, format and refresh cadence are confirmed.
+ * The UK Sanctions List feed adapter is implemented in Milestone 3O under
+ * `../ingestion/uk-feed-adapter`. Its XML/CSV parsing and validation run offline
+ * (tested with fixtures); its live network fetch is doubly gated by the
+ * `uk_sanctions_ingestion` flag and the environment guard. Re-exported here so the
+ * 3N import path stays stable.
  */
-export class UKSanctionsListFeedAdapter implements SanctionsSourceAdapter {
-  readonly sourceKey = "uk-sanctions-list";
-  readonly sourceDisplayName = "UK Sanctions List (OFSI consolidated)";
-  /** Formats this adapter is designed to parse in 3O. */
-  static readonly SUPPORTED_CONTENT_TYPES = ["application/xml", "text/csv"] as const;
-
-  private notYet(): never {
-    throw new Error(
-      "UKSanctionsListFeedAdapter is not implemented in Milestone 3N. Live UK sanctions consumption (XML/CSV) is delivered in 3O behind the uk_sanctions_screening flag.",
-    );
-  }
-
-  async fetchLatestSnapshot(): Promise<SanctionsSourceSnapshot> {
-    return this.notYet();
-  }
-  async parseSnapshot(): Promise<readonly NormalisedSanctionsEntry[]> {
-    return this.notYet();
-  }
-  async validateSnapshot(): Promise<SanctionsSnapshotValidation> {
-    return this.notYet();
-  }
-}
+export { UKSanctionsListFeedAdapter } from "../ingestion/uk-feed-adapter";

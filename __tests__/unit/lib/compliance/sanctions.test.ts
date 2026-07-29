@@ -41,11 +41,12 @@ describe("fixture sanctions source adapter", () => {
     expect(validation.errorCategory).toBe("CHECKSUM_MISMATCH");
   });
 
-  it("the future UK feed adapter is defined but not implemented in 3N", async () => {
+  it("the UK feed adapter is defined; its live fetch is gated off by default (3O)", async () => {
     const adapter = new UKSanctionsListFeedAdapter();
     expect(adapter.sourceKey).toBe("uk-sanctions-list");
     expect(UKSanctionsListFeedAdapter.SUPPORTED_CONTENT_TYPES).toContain("application/xml");
-    await expect(adapter.fetchLatestSnapshot()).rejects.toThrow(/not implemented/i);
+    // Live fetch is refused because the uk_sanctions_ingestion flag/guard is off.
+    await expect(adapter.fetchLatestSnapshot()).rejects.toThrow(/not permitted/i);
   });
 });
 

@@ -50,7 +50,9 @@ export type FeatureFlagKey =
   | "uk_sanctions_screening"
   | "sanctions_ongoing_monitoring"
   | "aml_provider_integration"
-  | "infotrack_ecos_integration";
+  | "infotrack_ecos_integration"
+  // Milestone 3O — live sanctions ingestion.
+  | "uk_sanctions_ingestion";
 
 export interface FeatureFlagContext {
   firmId?: string;
@@ -375,6 +377,19 @@ const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
     defaultEnabled: false,
     clientSafe: false,
     parent: "client_onboarding_v2",
+  },
+
+  // ----- Milestone 3O: live UK sanctions ingestion -----
+  // Gates the LIVE feed fetch/activation. MUST stay OFF; even when on, the
+  // environment guard additionally requires a non-production environment and a
+  // confirmed source on the allow-list. Server-only; never client-safe.
+  uk_sanctions_ingestion: {
+    key: "uk_sanctions_ingestion",
+    description: "LIVE UK sanctions feed ingestion. MUST stay OFF until 3O staging validation. Requires uk_sanctions_screening.",
+    envVar: "FEATURE_UK_SANCTIONS_INGESTION",
+    defaultEnabled: false,
+    clientSafe: false,
+    parent: "uk_sanctions_screening",
   },
 };
 
