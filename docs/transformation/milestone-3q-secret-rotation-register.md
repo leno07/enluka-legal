@@ -7,19 +7,35 @@ engineering environment; those rows are HUMAN actions.
 
 ## Repository/history secret scan
 
-A scan of tracked files and history for API keys, tokens, passwords, private keys
-and database connection strings found **no committed secret values**. The only
-matches are code that READS `ANTHROPIC_API_KEY` and test placeholders (`"x"`).
+CORRECTION (2026-07-31): an earlier version of this section recorded the repository
+as CLEAN. A pre-push content scan then found a REAL hardcoded PRODUCTION Neon
+connection string (with a live password) in `scripts/seed-neon.mjs` and
+`scripts/migrate-key-dates.mjs`, introduced by commit `022e8d6` ("Add key dates
+feature…") which is **already on `origin/master`** (prior exposure). This is the
+same production credential rotated below.
+
+Remediation (this session): both scripts now use a guarded
+`process.env.DATABASE_URL` (`scripts/lib/database-script-guard.mjs`) with no
+hardcoded value; the production password has been ROTATED by the platform owner.
+The rotated value is NOT present anywhere in Git.
+
+- **Current tree**: no committed secret values (verified after remediation).
+- **New commits (after `origin/master`)**: no secret values.
+- **Existing historical finding**: the OLD (now-rotated, therefore neutralised)
+  value remains in commit `022e8d6` and in `origin/master` history — NOT removed
+  (history was not rewritten). A history purge (BFG/`git filter-repo`) is a separate,
+  explicitly-authorised operation; rotation already neutralises the exposed value.
+
 `.env*` is git-ignored; only the secret-free `.env.staging.example` is tracked.
-Result: **CLEAN** — safe to push on the source-control side (push itself remains a
-human-authorised action, see the reconciliation doc).
 
 ## Register
 
 | Credential category | Environment | Rotation status | Responsible owner | Completion time | Evidence ref | Outstanding action |
 | --- | --- | --- | --- | --- | --- | --- |
 | PostgreSQL password | demo (Neon ep-morning-bread) | OUTSTANDING | Platform owner | — | — | Rotate in Neon; update DATABASE_URL on demo Vercel project |
-| PostgreSQL password | production (Neon ep-shy-bonus) | OUTSTANDING | Platform owner | — | — | Rotate in Neon; update DATABASE_URL on prod Vercel project |
+| PostgreSQL password | production (Neon ep-shy-bonus) | **ROTATED** | Platform owner | 2026-07-31 | platform-owner confirmation 2026-07-31 (masked; no value stored) | Rotation confirmed by the platform owner |
+| Old production credential invalidation | production (Neon ep-shy-bonus) | REQUIRES_VERIFICATION | Platform owner | — | — | Confirm the OLD (previously exposed) value no longer authenticates |
+| Production DATABASE_URL updated in secret store | production (Vercel/prod) | REQUIRES_VERIFICATION | Platform owner | — | — | Confirm prod DATABASE_URL points at the rotated credential and prod connects |
 | Deployment token | Vercel | OUTSTANDING | Platform owner | — | — | Revoke the CLI token used in prior sessions; issue a new scoped token |
 | Administrator password | demo | OUTSTANDING | Platform owner | — | — | Reset from the auth console |
 | Sessions / refresh tokens | demo + production | OUTSTANDING | Platform owner | — | — | Force re-authentication after the DB/admin rotations |

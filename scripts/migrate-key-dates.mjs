@@ -1,7 +1,11 @@
 import { neon } from '@neondatabase/serverless';
+import { requireGuardedDatabaseUrl } from './lib/database-script-guard.mjs';
 
-const DATABASE_URL = 'postgresql://neondb_owner:npg_Kh3RBgL6ZtJa@ep-shy-bonus-abt8o0ui-pooler.eu-west-2.aws.neon.tech/neondb?sslmode=require';
-const sql = neon(DATABASE_URL);
+// No hardcoded credentials. The guard validates the environment (ENLUKA_ENVIRONMENT
+// + ALLOW_DATABASE_SCRIPT_EXECUTION, with extra production safeguards) and returns
+// DATABASE_URL from the environment, failing closed with a secret-free error. It
+// never prints or throws a credential.
+const sql = neon(requireGuardedDatabaseUrl());
 
 async function migrate() {
   console.log('Running Key Dates migration...');
