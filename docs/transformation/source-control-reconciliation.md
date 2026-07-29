@@ -43,3 +43,17 @@ git push origin master        # fast-forward only; no --force
 ```
 
 Until then, source control remains unreconciled — a Gate A outstanding item.
+
+## UPDATE (2026-07-29): feature branches pushed; master deferred
+
+The eight completed milestone feature branches (`3M`, `3N`, `3O`, `3P`, `3Q`, `R1`,
+`R2A`, `R2B`) have now been pushed to `origin` (verified remote hashes; see
+`milestone-3q-source-control-push-report.md`). A live-secret scan of the working
+tree and all pushed commits was clean; the only historical secret (`022e8d6`) was
+already on `origin/master`, is revoked, and was not re-introduced.
+
+**`master` was NOT pushed** — it is a clean 17-commit fast-forward of
+`origin/master`, but pushing the production branch could trigger an uncontrolled
+Vercel deployment, which cannot be excluded from the engineering environment (Task 7
+uncertainty rule). Master push requires the human reconciliation in the push report.
+No merge, deployment, release, migration, flag change or history rewrite was performed.

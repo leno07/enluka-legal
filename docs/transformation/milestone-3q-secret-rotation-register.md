@@ -7,7 +7,7 @@ engineering environment; those rows are HUMAN actions.
 
 ## Repository/history secret scan
 
-CORRECTION (2026-07-31): an earlier version of this section recorded the repository
+CORRECTION (2026-07-29): an earlier version of this section recorded the repository
 as CLEAN. A pre-push content scan then found a REAL hardcoded PRODUCTION Neon
 connection string (with a live password) in `scripts/seed-neon.mjs` and
 `scripts/migrate-key-dates.mjs`, introduced by commit `022e8d6` ("Add key dates
@@ -33,7 +33,7 @@ The rotated value is NOT present anywhere in Git.
 | Credential category | Environment | Rotation status | Responsible owner | Completion time | Evidence ref | Outstanding action |
 | --- | --- | --- | --- | --- | --- | --- |
 | PostgreSQL password | demo (Neon ep-morning-bread) | OUTSTANDING | Platform owner | — | — | Rotate in Neon; update DATABASE_URL on demo Vercel project |
-| PostgreSQL password | production (Neon ep-shy-bonus) | **ROTATED** | Platform owner | 2026-07-31 | platform-owner confirmation 2026-07-31 (masked; no value stored) | Rotation confirmed by the platform owner |
+| PostgreSQL password | production (Neon ep-shy-bonus) | **ROTATED** | Platform owner | 2026-07-29 — exact time not recorded | platform-owner confirmation (masked; date 2026-07-29, exact time not recorded; no value stored) | Rotation confirmed by the platform owner |
 | Old production credential invalidation | production (Neon ep-shy-bonus) | REQUIRES_VERIFICATION | Platform owner | — | — | Confirm the OLD (previously exposed) value no longer authenticates |
 | Production DATABASE_URL updated in secret store | production (Vercel/prod) | REQUIRES_VERIFICATION | Platform owner | — | — | Confirm prod DATABASE_URL points at the rotated credential and prod connects |
 | Deployment token | Vercel | OUTSTANDING | Platform owner | — | — | Revoke the CLI token used in prior sessions; issue a new scoped token |
