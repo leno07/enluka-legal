@@ -37,7 +37,9 @@ export class FakeOnboardingProvider implements ClientOnboardingProvider {
     return { providerKey: this.providerKey, externalReference: `ws_${input.localReference}` };
   }
 
-  async getWorkspaceStatus(reference: ProviderWorkspaceReference): Promise<OnboardingStatus> {
+  // The interface passes a workspace reference; the fake status is deterministic
+  // and does not need it, so the parameter is omitted (still satisfies the type).
+  async getWorkspaceStatus(): Promise<OnboardingStatus> {
     return {
       state: "IN_PROGRESS",
       checks: { IDENTITY: "IN_PROGRESS", AML: "REQUESTED", SOURCE_OF_FUNDS: "REQUESTED" },
@@ -53,8 +55,8 @@ export class FakeOnboardingProvider implements ClientOnboardingProvider {
   async requestSourceOfFunds(input: SourceOfFundsRequest): Promise<ProviderCheckReference> {
     return { providerKey: this.providerKey, externalReference: `chk_sof_${input.localReference}`, checkType: "SOURCE_OF_FUNDS" };
   }
-  async cancelWorkspace(_reference: ProviderWorkspaceReference): Promise<void> {
-    // No-op for the fake provider.
+  async cancelWorkspace(): Promise<void> {
+    // No-op for the fake provider (the workspace reference is not needed).
   }
 
   /** Verify an untrusted webhook with a real HMAC comparison. */
