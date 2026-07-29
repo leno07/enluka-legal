@@ -52,6 +52,14 @@ const ENV: Record<FeatureFlagKey, string> = {
   aml_provider_integration: "FEATURE_AML_PROVIDER_INTEGRATION",
   infotrack_ecos_integration: "FEATURE_INFOTRACK_ECOS_INTEGRATION",
   uk_sanctions_ingestion: "FEATURE_UK_SANCTIONS_INGESTION",
+  legal_research_workspace: "FEATURE_LEGAL_RESEARCH_WORKSPACE",
+  find_case_law_integration: "FEATURE_FIND_CASE_LAW_INTEGRATION",
+  lexis_uk_integration: "FEATURE_LEXIS_UK_INTEGRATION",
+  westlaw_uk_integration: "FEATURE_WESTLAW_UK_INTEGRATION",
+  bailii_linkout: "FEATURE_BAILII_LINKOUT",
+  ai_research_memos: "FEATURE_AI_RESEARCH_MEMOS",
+  legal_citation_review: "FEATURE_LEGAL_CITATION_REVIEW",
+  legal_current_awareness: "FEATURE_LEGAL_CURRENT_AWARENESS",
 };
 
 const WORKSPACE_FLAGS_3M: FeatureFlagKey[] = [

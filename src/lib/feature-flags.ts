@@ -52,7 +52,16 @@ export type FeatureFlagKey =
   | "aml_provider_integration"
   | "infotrack_ecos_integration"
   // Milestone 3O — live sanctions ingestion.
-  | "uk_sanctions_ingestion";
+  | "uk_sanctions_ingestion"
+  // Milestone 3P — legal research and authority intelligence.
+  | "legal_research_workspace"
+  | "find_case_law_integration"
+  | "lexis_uk_integration"
+  | "westlaw_uk_integration"
+  | "bailii_linkout"
+  | "ai_research_memos"
+  | "legal_citation_review"
+  | "legal_current_awareness";
 
 export interface FeatureFlagContext {
   firmId?: string;
@@ -391,6 +400,77 @@ const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
     clientSafe: false,
     parent: "uk_sanctions_screening",
   },
+
+  // ----- Milestone 3P: legal research and authority intelligence -----
+  // All default OFF. legal_research_workspace is the parent feature; provider and
+  // research children require it. A flag NEVER creates a provider entitlement —
+  // firm/user entitlement is checked separately at runtime. Commercial-provider
+  // flags stay OFF until approved commercial + technical prerequisites exist.
+  legal_research_workspace: {
+    key: "legal_research_workspace",
+    description: "Governed legal research workspace (parent feature). Requires role_workspaces_v2.",
+    envVar: "FEATURE_LEGAL_RESEARCH_WORKSPACE",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "role_workspaces_v2",
+  },
+  find_case_law_integration: {
+    key: "find_case_law_integration",
+    description: "Find Case Law provider (fixture in 3P). Requires legal_research_workspace.",
+    envVar: "FEATURE_FIND_CASE_LAW_INTEGRATION",
+    defaultEnabled: false,
+    clientSafe: false,
+    parent: "legal_research_workspace",
+  },
+  lexis_uk_integration: {
+    key: "lexis_uk_integration",
+    description: "LIVE Lexis+ UK integration. MUST stay OFF pending commercial + API prerequisites. Requires legal_research_workspace.",
+    envVar: "FEATURE_LEXIS_UK_INTEGRATION",
+    defaultEnabled: false,
+    clientSafe: false,
+    parent: "legal_research_workspace",
+  },
+  westlaw_uk_integration: {
+    key: "westlaw_uk_integration",
+    description: "LIVE Westlaw UK integration. MUST stay OFF pending approved terms. Requires legal_research_workspace.",
+    envVar: "FEATURE_WESTLAW_UK_INTEGRATION",
+    defaultEnabled: false,
+    clientSafe: false,
+    parent: "legal_research_workspace",
+  },
+  bailii_linkout: {
+    key: "bailii_linkout",
+    description: "BAILII controlled link-out mode. Requires legal_research_workspace.",
+    envVar: "FEATURE_BAILII_LINKOUT",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "legal_research_workspace",
+  },
+  ai_research_memos: {
+    key: "ai_research_memos",
+    description: "Governed AI research memos. Requires legal_research_workspace AND private_matter_ai.",
+    envVar: "FEATURE_AI_RESEARCH_MEMOS",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "legal_research_workspace",
+    parents: ["private_matter_ai"],
+  },
+  legal_citation_review: {
+    key: "legal_citation_review",
+    description: "Citation review and treatment states. Requires legal_research_workspace.",
+    envVar: "FEATURE_LEGAL_CITATION_REVIEW",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "legal_research_workspace",
+  },
+  legal_current_awareness: {
+    key: "legal_current_awareness",
+    description: "Legal current-awareness feed. Requires legal_research_workspace.",
+    envVar: "FEATURE_LEGAL_CURRENT_AWARENESS",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "legal_research_workspace",
+  },
 };
 
 /**
@@ -547,6 +627,21 @@ export function isClientOnboardingEnabled(context?: FeatureFlagContext): boolean
 /** LIVE UK sanctions screening. Fixtures are used in 3N regardless of this flag. */
 export function isLiveSanctionsScreeningEnabled(context?: FeatureFlagContext): boolean {
   return isFeatureEnabled("uk_sanctions_screening", context);
+}
+
+/**
+ * Milestone 3P legal-research helpers. Parent gating is enforced inside
+ * `isFeatureEnabled` (research children require legal_research_workspace; AI memos
+ * additionally require private_matter_ai). A flag NEVER creates a provider
+ * entitlement — firm/user entitlement is checked separately. None weaken auth,
+ * RBAC, tenancy, audit or licence controls.
+ */
+export function isLegalResearchWorkspaceEnabled(context?: FeatureFlagContext): boolean {
+  return isFeatureEnabled("legal_research_workspace", context);
+}
+
+export function isAiResearchMemosEnabled(context?: FeatureFlagContext): boolean {
+  return isFeatureEnabled("ai_research_memos", context);
 }
 
 /**
