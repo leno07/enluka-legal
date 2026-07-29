@@ -5,6 +5,8 @@ import {
   assertStagingSafe,
   StagingGuardError,
   hostOf,
+  maskedHost,
+  describeEnvironment,
   type EnvSource,
 } from "@/lib/staging/environment";
 
@@ -75,6 +77,39 @@ describe("evaluateStagingGuard", () => {
     const r = evaluateStagingGuard({ ALLOW_STAGING_MIGRATIONS: "true" });
     expect(r.ok).toBe(false);
     expect(r.environment).toBe("unknown");
+  });
+
+  it("hard-denies the known production Neon endpoint even when labelled staging", () => {
+    const r = evaluateStagingGuard({ ...staging, DATABASE_URL: "postgresql://u:p@ep-shy-bonus.eu.aws.neon.tech:5432/db" });
+    expect(r.ok).toBe(false);
+    expect(r.reasons.join(" ")).toMatch(/database host matches a production marker/);
+  });
+
+  it("hard-denies the known demo Neon endpoint even when labelled staging", () => {
+    const r = evaluateStagingGuard({ ...staging, DATABASE_URL: "postgresql://u:p@ep-morning-bread.eu.aws.neon.tech:5432/db" });
+    expect(r.ok).toBe(false);
+  });
+
+  it("honours a configured demo denylist fragment", () => {
+    const r = evaluateStagingGuard({ ...staging, REDIS_URL: "rediss://x@demo-redis.example:6379", DEMO_HOST_DENYLIST: "demo-redis" });
+    expect(r.ok).toBe(false);
+  });
+});
+
+describe("masked identifiers", () => {
+  it("masks a host without exposing it or any credential", () => {
+    const masked = maskedHost("postgresql://user:secret@db-staging.example:5432/x");
+    expect(masked).not.toContain("secret");
+    expect(masked).not.toContain("staging.example");
+    expect(masked.startsWith("db-s")).toBe(true);
+    expect(maskedHost(undefined)).toBe("(none)");
+  });
+
+  it("describes the environment with masked service identifiers only", () => {
+    const d = describeEnvironment(staging);
+    expect(d.environment).toBe("staging");
+    expect(d.database).not.toContain("staging.example");
+    expect(d.redis).not.toContain("staging.example");
   });
 });
 
