@@ -32,7 +32,18 @@ export type FeatureFlagKey =
   | "ai_actions"
   | "ai_intake"
   | "ai_billing"
-  | "ai_firm_intelligence";
+  | "ai_firm_intelligence"
+  // Milestone 3M — role-based workspaces.
+  | "role_workspaces_v2"
+  | "system_admin_workspace_v2"
+  | "practice_admin_workspace_v2"
+  | "paralegal_workspace_v2"
+  | "solicitor_workspace_v2"
+  | "client_portal_v2"
+  | "client_ai_assistant"
+  | "ai_review_centre"
+  | "ai_contextual_assistant"
+  | "admin_ai_operations";
 
 export interface FeatureFlagContext {
   firmId?: string;
@@ -60,6 +71,13 @@ interface FlagDefinition {
    * tenant scoping and RBAC are enforced server-side regardless of any flag.
    */
   parent?: FeatureFlagKey | null;
+  /**
+   * Optional ADDITIONAL parents. A child is only enabled when EVERY parent — the
+   * single `parent` and each entry here — is enabled. Used where a capability
+   * legitimately depends on two independent switches (e.g. the client AI assistant
+   * requires both the client portal and Private Matter AI).
+   */
+  parents?: readonly FeatureFlagKey[];
 }
 
 const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
@@ -212,6 +230,92 @@ const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
     clientSafe: true,
     parent: "private_matter_ai",
   },
+
+  // ----- Milestone 3M: role-based AI workspaces -----
+  // All default OFF. Workspace flags require the new app shell; AI workspace
+  // features require Private Matter AI. Parent gating is enforced in
+  // `isFeatureEnabled`, so no child can activate without every parent.
+  role_workspaces_v2: {
+    key: "role_workspaces_v2",
+    description: "Render role-based workspaces. Requires new_app_shell.",
+    envVar: "FEATURE_ROLE_WORKSPACES_V2",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "new_app_shell",
+  },
+  system_admin_workspace_v2: {
+    key: "system_admin_workspace_v2",
+    description: "System Administrator platform-operations workspace. Requires role_workspaces_v2.",
+    envVar: "FEATURE_SYSTEM_ADMIN_WORKSPACE_V2",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "role_workspaces_v2",
+  },
+  practice_admin_workspace_v2: {
+    key: "practice_admin_workspace_v2",
+    description: "Practice Administrator firm-operations workspace. Requires role_workspaces_v2.",
+    envVar: "FEATURE_PRACTICE_ADMIN_WORKSPACE_V2",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "role_workspaces_v2",
+  },
+  paralegal_workspace_v2: {
+    key: "paralegal_workspace_v2",
+    description: "Paralegal preparation workspace. Requires role_workspaces_v2.",
+    envVar: "FEATURE_PARALEGAL_WORKSPACE_V2",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "role_workspaces_v2",
+  },
+  solicitor_workspace_v2: {
+    key: "solicitor_workspace_v2",
+    description: "Solicitor decision workspace. Requires role_workspaces_v2.",
+    envVar: "FEATURE_SOLICITOR_WORKSPACE_V2",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "role_workspaces_v2",
+  },
+  client_portal_v2: {
+    key: "client_portal_v2",
+    description: "Redesigned governed client portal. Requires role_workspaces_v2.",
+    envVar: "FEATURE_CLIENT_PORTAL_V2",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "role_workspaces_v2",
+  },
+  client_ai_assistant: {
+    key: "client_ai_assistant",
+    description: "Restricted client-facing AI assistant. Requires client_portal_v2 AND private_matter_ai.",
+    envVar: "FEATURE_CLIENT_AI_ASSISTANT",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "client_portal_v2",
+    parents: ["private_matter_ai"],
+  },
+  ai_review_centre: {
+    key: "ai_review_centre",
+    description: "Governed AI Review Centre. Requires private_matter_ai.",
+    envVar: "FEATURE_AI_REVIEW_CENTRE",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "private_matter_ai",
+  },
+  ai_contextual_assistant: {
+    key: "ai_contextual_assistant",
+    description: "In-context AI assistant rail. Requires private_matter_ai.",
+    envVar: "FEATURE_AI_CONTEXTUAL_ASSISTANT",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "private_matter_ai",
+  },
+  admin_ai_operations: {
+    key: "admin_ai_operations",
+    description: "AI operations panel for administrators. Requires private_matter_ai.",
+    envVar: "FEATURE_ADMIN_AI_OPERATIONS",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "private_matter_ai",
+  },
 };
 
 /**
@@ -260,9 +364,14 @@ export function isFeatureEnabled(
 
   const def = FLAG_REGISTRY[flag];
 
-  // Parent gating: a child capability is never enabled unless its parent is too.
-  // Evaluated first so a child can never leak on with the parent off.
+  // Parent gating: a child capability is never enabled unless EVERY parent is too.
+  // Evaluated first so a child can never leak on with any parent off.
   if (def.parent && !isFeatureEnabled(def.parent, context)) return false;
+  if (def.parents) {
+    for (const parent of def.parents) {
+      if (!isFeatureEnabled(parent, context)) return false;
+    }
+  }
 
   return resolveOwnFlag(def, context);
 }
@@ -320,6 +429,29 @@ export function isPrivateMatterAiEnabled(context?: FeatureFlagContext): boolean 
 
 export function isAiLaunchpadEnabled(context?: FeatureFlagContext): boolean {
   return isFeatureEnabled("ai_launchpad", context);
+}
+
+/**
+ * Milestone 3M workspace helpers. Parent gating is enforced inside
+ * `isFeatureEnabled` (workspace flags require `new_app_shell` via
+ * `role_workspaces_v2`; the client AI assistant additionally requires
+ * `private_matter_ai`), so these report a capability enabled only when every
+ * dependency resolves true. None of them weaken auth, RBAC or tenancy.
+ */
+export function isRoleWorkspacesEnabled(context?: FeatureFlagContext): boolean {
+  return isFeatureEnabled("role_workspaces_v2", context);
+}
+
+export function isClientPortalV2Enabled(context?: FeatureFlagContext): boolean {
+  return isFeatureEnabled("client_portal_v2", context);
+}
+
+export function isClientAiAssistantEnabled(context?: FeatureFlagContext): boolean {
+  return isFeatureEnabled("client_ai_assistant", context);
+}
+
+export function isAiReviewCentreEnabled(context?: FeatureFlagContext): boolean {
+  return isFeatureEnabled("ai_review_centre", context);
 }
 
 /**
