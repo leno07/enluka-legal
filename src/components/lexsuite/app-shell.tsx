@@ -10,6 +10,9 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ROLE_LABELS } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { visibleNavFor, activeHref, type NavItem } from "./nav-config";
+import { resolvePersona } from "@/lib/workspaces/workspace-persona-resolver";
+import { isComplianceReady } from "@/lib/workspaces/workspace-persona-resolver";
+import { navigationFor, type WorkspaceNavGroup } from "@/lib/workspaces/workspace-navigation";
 
 /**
  * Responsive LexSuite application shell (Milestone 2A, Part C).
@@ -71,6 +74,78 @@ function NavLinks({
   );
 }
 
+/** Active href within grouped workspace navigation (longest match wins). */
+function activeWorkspaceHref(groups: readonly WorkspaceNavGroup[], pathname: string): string | null {
+  const matches = groups
+    .flatMap((g) => g.items)
+    .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
+    .sort((a, b) => b.href.length - a.href.length);
+  return matches[0]?.href ?? null;
+}
+
+/**
+ * Role-aware grouped navigation (Milestone 3M, s.14). Rendered only behind the
+ * `role_workspaces_v2` flag. Live destinations are links; planned and reserved
+ * ones render as disabled with a "Soon" marker so the shell visibly supports a
+ * future area (e.g. Compliance) without leading anywhere non-functional.
+ * Navigation visibility is presentation only; every route enforces access.
+ */
+function WorkspaceNavLinks({
+  groups,
+  current,
+  onNavigate,
+}: {
+  groups: readonly WorkspaceNavGroup[];
+  current: string | null;
+  onNavigate?: () => void;
+}) {
+  return (
+    <div className="space-y-5">
+      {groups.map((group) => (
+        <nav key={group.id} aria-label={group.label || "Primary"} className="space-y-1">
+          {group.label ? (
+            <p className="px-3 pb-1 text-[10px] font-medium uppercase tracking-wider text-white/40">
+              {group.label}
+            </p>
+          ) : null}
+          {group.items.map((item) => {
+            if (item.status !== "live") {
+              return (
+                <span
+                  key={item.href}
+                  aria-disabled="true"
+                  title={`${item.label} — coming soon`}
+                  className="flex cursor-default items-center gap-3 rounded-[var(--radius-control)] px-3 py-2.5 text-sm text-white/45"
+                >
+                  <span className="flex-1">{item.label}</span>
+                  <span className="text-[10px] uppercase tracking-wide text-white/35">Soon</span>
+                </span>
+              );
+            }
+            const active = current === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                  active
+                    ? "bg-white font-medium text-ink shadow-sm"
+                    : "text-white/75 hover:bg-white/10 hover:text-white",
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+      ))}
+    </div>
+  );
+}
+
 function Brand() {
   return (
     <div className="flex items-center gap-3">
@@ -127,6 +202,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const name = `${user.firstName} ${user.lastName}`.trim();
   const meta = `${ROLE_LABELS[user.role]} · ${user.firmName}`;
 
+  // Milestone 3M: role-aware workspace navigation, behind role_workspaces_v2.
+  // OFF (the default) preserves the existing flat, role-filtered navigation.
+  const workspaceMode = flags.role_workspaces_v2 === true;
+  const workspaceGroups = workspaceMode
+    ? navigationFor(resolvePersona(user.role), { complianceReady: isComplianceReady(user.role) })
+    : [];
+  const workspaceCurrent = workspaceMode ? activeWorkspaceHref(workspaceGroups, pathname) : null;
+
+  const renderNav = (onNavigate?: () => void) =>
+    workspaceMode ? (
+      <WorkspaceNavLinks groups={workspaceGroups} current={workspaceCurrent} onNavigate={onNavigate} />
+    ) : (
+      <NavLinks items={items} current={current} onNavigate={onNavigate} />
+    );
+
   return (
     <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[15rem_1fr]">
       <a
@@ -141,7 +231,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mb-8">
           <Brand />
         </div>
-        <NavLinks items={items} current={current} />
+        {renderNav()}
         <UserFooter name={name} meta={meta} onSignOut={logout} />
       </aside>
 
@@ -168,11 +258,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mb-8">
             <Brand />
           </div>
-          <NavLinks
-            items={items}
-            current={current}
-            onNavigate={() => setDrawerOpen(false)}
-          />
+          {renderNav(() => setDrawerOpen(false))}
           <UserFooter name={name} meta={meta} onSignOut={logout} />
         </SheetContent>
       </Sheet>
