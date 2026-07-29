@@ -1734,3 +1734,243 @@ model ComplianceHold {
   @@index([firmId, status])
   @@map("compliance_holds")
 }
+
+// ============================================================
+// LEGAL RESEARCH (Milestone 3P) — governed, source-linked authority intelligence.
+//
+// Additive only. Firm-scoped with firm-leading indexes and scalar references (no
+// cross-firm relations). Stores provenance, neutral/official citations, provider
+// identifiers, controlled excerpts and deep-link references — NOT provider
+// credentials and NOT bulk licensed content. AI memos are advisory until a human
+// approves them.
+// ============================================================
+
+enum ResearchRunStatus {
+  STARTED
+  COMPLETED
+  FAILED
+}
+
+enum ResearchReviewState {
+  NOT_REQUIRED
+  REVIEW_REQUIRED
+  APPROVED
+  REJECTED
+}
+
+enum ResearchRequestState {
+  REQUESTED
+  ASSIGNED
+  IN_PROGRESS
+  SOURCES_IDENTIFIED
+  DRAFT_READY
+  REVIEW_REQUIRED
+  APPROVED
+  REJECTED
+  COMPLETED
+  CANCELLED
+}
+
+model LegalResearchQuery {
+  id           String   @id @default(cuid())
+  firmId       String   @map("firm_id")
+  matterId     String?  @map("matter_id")
+  createdById  String   @map("created_by_id")
+  questionText String   @map("question_text")
+  jurisdiction String?
+  filters      Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@map("legal_research_queries")
+}
+
+model LegalResearchRun {
+  id                    String            @id @default(cuid())
+  firmId                String            @map("firm_id")
+  queryId               String            @map("query_id")
+  matterId              String?           @map("matter_id")
+  createdById           String            @map("created_by_id")
+  providersUsed         Json              @map("providers_used")
+  status                ResearchRunStatus @default(STARTED)
+  providerPolicyVersion String            @map("provider_policy_version")
+  notExhaustiveNotice   Boolean           @default(true) @map("not_exhaustive_notice")
+  createdAt             DateTime          @default(now()) @map("created_at")
+
+  @@index([firmId])
+  @@index([firmId, queryId])
+  @@map("legal_research_runs")
+}
+
+model LegalAuthorityReference {
+  id                  String    @id @default(cuid())
+  firmId              String    @map("firm_id")
+  runId               String?   @map("run_id")
+  matterId            String?   @map("matter_id")
+  providerKey         String    @map("provider_key")
+  providerAuthorityId String    @map("provider_authority_id")
+  title               String
+  neutralCitation     String?   @map("neutral_citation")
+  officialCitation    String?   @map("official_citation")
+  court               String?
+  jurisdiction        String?
+  authorityType       String    @map("authority_type")
+  decisionDate        DateTime? @map("decision_date")
+  publicationDate     DateTime? @map("publication_date")
+  sourceUrl           String?   @map("source_url")
+  deepLinkRef         String?   @map("deep_link_ref")
+  retrievedAt         DateTime  @map("retrieved_at")
+  fullTextAccess      String    @map("full_text_access")
+  citationTreatment   String    @default("NOT_ASSESSED") @map("citation_treatment")
+  // A controlled excerpt only, within the provider's quotation limit.
+  excerpt             String?
+  attribution         String
+  createdAt           DateTime  @default(now()) @map("created_at")
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@index([firmId, runId])
+  @@map("legal_authority_references")
+}
+
+model LegalResearchResult {
+  id                String   @id @default(cuid())
+  firmId            String   @map("firm_id")
+  runId             String   @map("run_id")
+  providerKey       String   @map("provider_key")
+  available         Boolean  @default(true)
+  unavailableReason String?  @map("unavailable_reason")
+  total             Int      @default(0)
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@index([firmId])
+  @@index([firmId, runId])
+  @@map("legal_research_results")
+}
+
+model LegalResearchSavedItem {
+  id                   String   @id @default(cuid())
+  firmId               String   @map("firm_id")
+  matterId             String?  @map("matter_id")
+  authorityReferenceId String   @map("authority_reference_id")
+  savedById            String   @map("saved_by_id")
+  note                 String?
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@map("legal_research_saved_items")
+}
+
+model LegalResearchMemo {
+  id                String              @id @default(cuid())
+  firmId            String              @map("firm_id")
+  matterId          String?             @map("matter_id")
+  queryId           String?             @map("query_id")
+  createdById       String              @map("created_by_id")
+  reviewedById      String?             @map("reviewed_by_id")
+  researchQuestion  String              @map("research_question")
+  jurisdiction      String?
+  bodyText          String              @map("body_text")
+  limitations       Json?
+  missingSources    Json?               @map("missing_sources")
+  unsupportedPoints Json?               @map("unsupported_points")
+  aiGenerated       Boolean             @default(true) @map("ai_generated")
+  promptKey         String?             @map("prompt_key")
+  promptVersion     Int?                @map("prompt_version")
+  provider          String?
+  model             String?
+  reviewState       ResearchReviewState @default(REVIEW_REQUIRED) @map("review_state")
+  approvedAt        DateTime?           @map("approved_at")
+  approvalReason    String?             @map("approval_reason")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@index([firmId, reviewState])
+  @@map("legal_research_memos")
+}
+
+model LegalResearchMemoCitation {
+  id                   String   @id @default(cuid())
+  firmId               String   @map("firm_id")
+  memoId               String   @map("memo_id")
+  authorityReferenceId String   @map("authority_reference_id")
+  neutralCitation      String?  @map("neutral_citation")
+  citationTreatment    String   @default("NOT_ASSESSED") @map("citation_treatment")
+  quotationProvenance  String?  @map("quotation_provenance")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  @@index([firmId])
+  @@index([firmId, memoId])
+  @@map("legal_research_memo_citations")
+}
+
+model LegalResearchReview {
+  id         String              @id @default(cuid())
+  firmId     String              @map("firm_id")
+  memoId     String              @map("memo_id")
+  reviewerId String              @map("reviewer_id")
+  decision   ResearchReviewState
+  reason     String
+  createdAt  DateTime            @default(now()) @map("created_at")
+
+  @@index([firmId])
+  @@index([firmId, memoId])
+  @@map("legal_research_reviews")
+}
+
+// FIRM-OWNED entitlement to a provider. A feature flag never creates this row.
+model LegalResearchProviderEntitlement {
+  id          String   @id @default(cuid())
+  firmId      String   @map("firm_id")
+  providerKey String   @map("provider_key")
+  // Null userId => a firm-wide entitlement; a userId => a per-user entitlement.
+  userId      String?  @map("user_id")
+  active      Boolean  @default(true)
+  grantedById String   @map("granted_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([firmId, providerKey, userId])
+  @@index([firmId])
+  @@index([firmId, providerKey])
+  @@map("legal_research_provider_entitlements")
+}
+
+model LegalResearchRequest {
+  id            String               @id @default(cuid())
+  firmId        String               @map("firm_id")
+  matterId      String?              @map("matter_id")
+  requestedById String               @map("requested_by_id")
+  assigneeId    String?              @map("assignee_id")
+  questionText  String               @map("question_text")
+  jurisdiction  String?
+  priority      String?
+  dueDate       DateTime?            @map("due_date")
+  state         ResearchRequestState @default(REQUESTED)
+  createdAt     DateTime             @default(now()) @map("created_at")
+  updatedAt     DateTime             @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@index([firmId, state])
+  @@map("legal_research_requests")
+}
+
+model LegalResearchAuditEvent {
+  id         String   @id @default(cuid())
+  firmId     String   @map("firm_id")
+  actorId    String?  @map("actor_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([firmId])
+  @@index([firmId, entityType])
+  @@map("legal_research_audit_events")
+}
