@@ -186,6 +186,56 @@ export async function createResearchRequest(
   return { id: row.id, questionText: row.questionText, state: row.state, matterId: row.matterId, assigneeId: row.assigneeId, createdAt: row.createdAt.toISOString() };
 }
 
+export type SavedItemDto = Readonly<{ id: string; matterId: string | null; authorityReferenceId: string; note: string | null; createdAt: string }>;
+
+/** Saved authorities for the firm, optionally filtered by matter. Bounded. */
+export async function listSavedItems(db: PrismaClient, tenant: TenantContext, opts: { matterId?: string; limit?: number } = {}): Promise<SavedItemDto[]> {
+  const rows = await db.legalResearchSavedItem.findMany({
+    where: { firmId: tenant.firmId, ...(opts.matterId ? { matterId: opts.matterId } : {}) },
+    orderBy: { createdAt: "desc" },
+    take: Math.min(opts.limit ?? 50, 100),
+    select: { id: true, matterId: true, authorityReferenceId: true, note: true, createdAt: true },
+  });
+  return rows.map((r) => ({ id: r.id, matterId: r.matterId, authorityReferenceId: r.authorityReferenceId, note: r.note, createdAt: r.createdAt.toISOString() }));
+}
+
+/** Research requests for the firm, optionally by state. Bounded. */
+export async function listResearchRequests(db: PrismaClient, tenant: TenantContext, opts: { state?: string; limit?: number } = {}): Promise<ResearchRequestDto[]> {
+  const rows = await db.legalResearchRequest.findMany({
+    where: { firmId: tenant.firmId, ...(opts.state ? { state: opts.state as never } : {}) },
+    orderBy: { createdAt: "desc" },
+    take: Math.min(opts.limit ?? 50, 100),
+    select: { id: true, questionText: true, state: true, matterId: true, assigneeId: true, createdAt: true },
+  });
+  return rows.map((r) => ({ id: r.id, questionText: r.questionText, state: r.state, matterId: r.matterId, assigneeId: r.assigneeId, createdAt: r.createdAt.toISOString() }));
+}
+
+export type AuthorityRefDto = Readonly<{ id: string; providerKey: string; title: string; neutralCitation: string | null; court: string | null; jurisdiction: string | null; citationTreatment: string; fullTextAccess: string; matterId: string | null }>;
+
+/** Authorities saved/cited for a specific matter (matter access enforced by caller). */
+export async function listAuthoritiesByMatter(db: PrismaClient, tenant: TenantContext, matterId: string, limit = 100): Promise<AuthorityRefDto[]> {
+  const rows = await db.legalAuthorityReference.findMany({
+    where: { firmId: tenant.firmId, matterId },
+    orderBy: { createdAt: "desc" },
+    take: Math.min(limit, 200),
+    select: { id: true, providerKey: true, title: true, neutralCitation: true, court: true, jurisdiction: true, citationTreatment: true, fullTextAccess: true, matterId: true },
+  });
+  return rows.map((r) => ({ id: r.id, providerKey: r.providerKey, title: r.title, neutralCitation: r.neutralCitation, court: r.court, jurisdiction: r.jurisdiction, citationTreatment: r.citationTreatment, fullTextAccess: r.fullTextAccess, matterId: r.matterId }));
+}
+
+export type CitationReviewDto = Readonly<{ id: string; memoId: string; neutralCitation: string | null; citationTreatment: string; quotationProvenance: string | null; createdAt: string }>;
+
+/** Memo citations for citation review, firm-scoped. Bounded. */
+export async function listCitationReviews(db: PrismaClient, tenant: TenantContext, limit = 50): Promise<CitationReviewDto[]> {
+  const rows = await db.legalResearchMemoCitation.findMany({
+    where: { firmId: tenant.firmId },
+    orderBy: { createdAt: "desc" },
+    take: Math.min(limit, 100),
+    select: { id: true, memoId: true, neutralCitation: true, citationTreatment: true, quotationProvenance: true, createdAt: true },
+  });
+  return rows.map((r) => ({ id: r.id, memoId: r.memoId, neutralCitation: r.neutralCitation, citationTreatment: r.citationTreatment, quotationProvenance: r.quotationProvenance, createdAt: r.createdAt.toISOString() }));
+}
+
 /** Append a safe audit event (no confidential content). */
 export async function recordResearchAudit(
   db: PrismaClient,
