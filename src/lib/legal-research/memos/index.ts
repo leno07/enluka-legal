@@ -64,7 +64,9 @@ export interface MemoLanguageScan {
   flags: string[];
 }
 
-const EXHAUSTIVE = /\b(exhaustive|all relevant (?:cases|authorities)|every (?:case|authority)|complete list of)\b/i;
+// Flags an affirmative claim of exhaustiveness, but NOT the safe disclaimer
+// "not exhaustive" (the negative lookbehind excludes a preceding "not ").
+const EXHAUSTIVE = /(?<!not )\b(exhaustive|all relevant (?:cases|authorities)|every (?:case|authority)|complete list of)\b/i;
 const GOOD_LAW = /\b(good law|remains good law|still good law|is binding and current)\b/i;
 const FINAL_ADVICE = /\b(you should|we advise that you|our advice to the client is|the client should)\b/i;
 
