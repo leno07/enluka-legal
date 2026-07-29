@@ -171,20 +171,20 @@ model Firm {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  firmId       String    @map("firm_id")
-  email        String    @unique
-  passwordHash String    @map("password_hash")
-  firstName    String    @map("first_name")
-  lastName     String    @map("last_name")
-  role         Role      @default(PARALEGAL)
-  supervisorId String?   @map("supervisor_id")
-  contactId    String?   @map("contact_id")
-  isActive     Boolean   @default(true) @map("is_active")
-  lastLoginAt  DateTime? @map("last_login_at")
+  id              String    @id @default(cuid())
+  firmId          String    @map("firm_id")
+  email           String    @unique
+  passwordHash    String    @map("password_hash")
+  firstName       String    @map("first_name")
+  lastName        String    @map("last_name")
+  role            Role      @default(PARALEGAL)
+  supervisorId    String?   @map("supervisor_id")
+  contactId       String?   @map("contact_id")
+  isActive        Boolean   @default(true) @map("is_active")
+  lastLoginAt     DateTime? @map("last_login_at")
   termsAcceptedAt DateTime? @map("terms_accepted_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
 
   firm                  Firm                @relation(fields: [firmId], references: [id])
   supervisor            User?               @relation("SupervisorRelation", fields: [supervisorId], references: [id])
@@ -926,17 +926,17 @@ model AiCitation {
 }
 
 model AiUsage {
-  id                 String   @id @default(cuid())
-  firmId             String   @map("firm_id")
-  runId              String   @unique @map("run_id")
+  id                 String     @id @default(cuid())
+  firmId             String     @map("firm_id")
+  runId              String     @unique @map("run_id")
   task               AiTaskType
   provider           String?
   model              String?
-  inputTokens        Int      @default(0) @map("input_tokens")
-  outputTokens       Int      @default(0) @map("output_tokens")
-  latencyMs          Int      @default(0) @map("latency_ms")
-  estimatedCostPence Int?     @map("estimated_cost_pence")
-  createdAt          DateTime @default(now()) @map("created_at")
+  inputTokens        Int        @default(0) @map("input_tokens")
+  outputTokens       Int        @default(0) @map("output_tokens")
+  latencyMs          Int        @default(0) @map("latency_ms")
+  estimatedCostPence Int?       @map("estimated_cost_pence")
+  createdAt          DateTime   @default(now()) @map("created_at")
 
   run AiRun @relation(fields: [runId], references: [id], onDelete: Cascade)
 
@@ -999,15 +999,15 @@ enum NoteSource {
 }
 
 model MatterNote {
-  id            String     @id @default(cuid())
-  firmId        String     @map("firm_id")
-  matterId      String     @map("matter_id")
-  body          String
-  source        NoteSource @default(MANUAL)
-  aiArtifactId  String?    @map("ai_artifact_id")
-  createdById   String     @map("created_by_id")
-  createdAt     DateTime   @default(now()) @map("created_at")
-  updatedAt     DateTime   @updatedAt @map("updated_at")
+  id           String     @id @default(cuid())
+  firmId       String     @map("firm_id")
+  matterId     String     @map("matter_id")
+  body         String
+  source       NoteSource @default(MANUAL)
+  aiArtifactId String?    @map("ai_artifact_id")
+  createdById  String     @map("created_by_id")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
 
   @@index([firmId])
   @@index([firmId, matterId])
@@ -1048,7 +1048,7 @@ model AiDeadlineCandidate {
   calculationBasis    String?                 @map("calculation_basis")
   calendarRuleVersion String?                 @map("calendar_rule_version")
   confidence          String                  @default("MEDIUM")
-  status              DeadlineCandidateStatus  @default(REVIEW_REQUIRED)
+  status              DeadlineCandidateStatus @default(REVIEW_REQUIRED)
   validatedById       String?                 @map("validated_by_id")
   validationReason    String?                 @map("validation_reason")
   createdKeyDateId    String?                 @map("created_key_date_id")
@@ -1142,24 +1142,370 @@ model AiConflictCheck {
 }
 
 model AiConflictCandidate {
-  id                String                  @id @default(cuid())
-  firmId            String                  @map("firm_id")
-  checkId           String                  @map("check_id")
-  inputName         String                  @map("input_name")
-  matchedName       String                  @map("matched_name")
-  matchedPartyKind  String                  @map("matched_party_kind")
-  matchedPartyId    String                  @map("matched_party_id")
-  matchedReference  String?                 @map("matched_reference")
-  matchType         String                  @map("match_type")
-  strength          Float
-  status            ConflictCandidateStatus @default(REVIEW_REQUIRED)
-  reviewedById      String?                 @map("reviewed_by_id")
-  reason            String?
-  createdAt         DateTime                @default(now()) @map("created_at")
-  updatedAt         DateTime                @updatedAt @map("updated_at")
+  id               String                  @id @default(cuid())
+  firmId           String                  @map("firm_id")
+  checkId          String                  @map("check_id")
+  inputName        String                  @map("input_name")
+  matchedName      String                  @map("matched_name")
+  matchedPartyKind String                  @map("matched_party_kind")
+  matchedPartyId   String                  @map("matched_party_id")
+  matchedReference String?                 @map("matched_reference")
+  matchType        String                  @map("match_type")
+  strength         Float
+  status           ConflictCandidateStatus @default(REVIEW_REQUIRED)
+  reviewedById     String?                 @map("reviewed_by_id")
+  reason           String?
+  createdAt        DateTime                @default(now()) @map("created_at")
+  updatedAt        DateTime                @updatedAt @map("updated_at")
 
   @@index([firmId])
   @@index([firmId, checkId])
   @@index([firmId, status])
   @@map("ai_conflict_candidates")
+}
+
+// ============================================================
+// COMPLIANCE (Milestone 3N) — internal compliance operating model.
+//
+// Additive only. Every record is firm-scoped with firm-leading indexes and
+// scalar references (no cross-firm relations). These models hold NO provider
+// secrets and NO raw identity-document content; only references, snapshots and
+// reviewer-recorded decisions. Compliance decisions are append-only (immutable
+// history). No field auto-decides an outcome — a human records every decision.
+// ============================================================
+
+enum ComplianceCaseType {
+  ONBOARDING
+  SANCTIONS
+  PEP
+  AML
+  IDENTITY
+  SOURCE_OF_FUNDS
+  ONGOING_MONITORING
+}
+
+enum ComplianceCaseStatus {
+  OPEN
+  AWAITING_INFORMATION
+  UNDER_REVIEW
+  ESCALATED
+  BLOCKED
+  CLEARED
+  CLOSED
+}
+
+enum ComplianceSubjectKind {
+  PERSON
+  ORGANISATION
+}
+
+enum ComplianceCheckType {
+  IDENTITY
+  AML
+  PEP
+  SANCTIONS
+  SOURCE_OF_FUNDS
+  BENEFICIAL_OWNERSHIP
+}
+
+enum ComplianceCheckStatus {
+  NOT_STARTED
+  PENDING
+  IN_PROGRESS
+  COMPLETE
+  FAILED
+  EXPIRED
+}
+
+enum SanctionsScreeningStatus {
+  NOT_SCREENED
+  SCREENING_PENDING
+  NO_POTENTIAL_MATCH
+  POTENTIAL_MATCH
+  FURTHER_INFORMATION_REQUIRED
+  ESCALATED
+  CLEARED_BY_AUTHORISED_REVIEWER
+  CONFIRMED_MATCH
+  SCREENING_ERROR
+  SCREENING_STALE
+}
+
+enum SanctionsCandidateStatus {
+  REVIEW_REQUIRED
+  FALSE_POSITIVE
+  POTENTIAL_MATCH
+  CONFIRMED_MATCH
+  FURTHER_INFORMATION_REQUIRED
+  ESCALATED
+  CLEARED
+}
+
+enum ComplianceDecisionOutcome {
+  CLEARED_NO_MATCH
+  FALSE_POSITIVE
+  POTENTIAL_MATCH
+  CONFIRMED_MATCH
+  FURTHER_INFORMATION_REQUIRED
+  ESCALATED_TO_MLRO
+}
+
+enum ComplianceInformationRequestStatus {
+  OPEN
+  RESPONDED
+  CANCELLED
+}
+
+enum OnboardingCaseStatus {
+  ACTION_REQUIRED
+  UNDER_REVIEW
+  MORE_INFORMATION_REQUIRED
+  COMPLETED
+  CONTACT_THE_FIRM
+}
+
+enum OnboardingTaskStatus {
+  PENDING
+  IN_PROGRESS
+  BLOCKED
+  COMPLETE
+}
+
+enum ProviderCheckStatus {
+  REQUESTED
+  IN_PROGRESS
+  COMPLETE
+  FAILED
+  CANCELLED
+}
+
+model ComplianceCase {
+  id                 String               @id @default(cuid())
+  firmId             String               @map("firm_id")
+  type               ComplianceCaseType
+  status             ComplianceCaseStatus @default(OPEN)
+  contactId          String?              @map("contact_id")
+  matterId           String?              @map("matter_id")
+  enquiryReference   String?              @map("enquiry_reference")
+  policyVersionId    String?              @map("policy_version_id")
+  openedById         String               @map("opened_by_id")
+  assignedToId       String?              @map("assigned_to_id")
+  blockMatterOpening Boolean              @default(false) @map("block_matter_opening")
+  escalatedToMlro    Boolean              @default(false) @map("escalated_to_mlro")
+  escalatedAt        DateTime?            @map("escalated_at")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, status])
+  @@index([firmId, type])
+  @@index([firmId, matterId])
+  @@map("compliance_cases")
+}
+
+model ComplianceSubject {
+  id                             String                @id @default(cuid())
+  firmId                         String                @map("firm_id")
+  caseId                         String                @map("case_id")
+  kind                           ComplianceSubjectKind @default(PERSON)
+  displayName                    String                @map("display_name")
+  aliases                        Json?
+  dateOfBirth                    DateTime?             @map("date_of_birth")
+  partialDateOfBirth             String?               @map("partial_date_of_birth")
+  nationality                    String?
+  countryOfBirth                 String?               @map("country_of_birth")
+  addresses                      Json?
+  organisationRegistrationNumber String?               @map("organisation_registration_number")
+  identifierType                 String?               @map("identifier_type")
+  // A snapshot of the screening input actually used — never raw ID documents.
+  screeningInputSnapshot         Json                  @map("screening_input_snapshot")
+  createdAt                      DateTime              @default(now()) @map("created_at")
+  updatedAt                      DateTime              @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, caseId])
+  @@map("compliance_subjects")
+}
+
+model ComplianceCheck {
+  id              String                @id @default(cuid())
+  firmId          String                @map("firm_id")
+  caseId          String                @map("case_id")
+  subjectId       String?               @map("subject_id")
+  type            ComplianceCheckType
+  status          ComplianceCheckStatus @default(NOT_STARTED)
+  providerCheckId String?               @map("provider_check_id")
+  expiresAt       DateTime?             @map("expires_at")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, caseId])
+  @@index([firmId, status])
+  @@map("compliance_checks")
+}
+
+model SanctionsScreening {
+  id                     String                   @id @default(cuid())
+  firmId                 String                   @map("firm_id")
+  caseId                 String                   @map("case_id")
+  subjectId              String                   @map("subject_id")
+  status                 SanctionsScreeningStatus @default(NOT_SCREENED)
+  sourceKey              String                   @map("source_key")
+  sourceSnapshotId       String?                  @map("source_snapshot_id")
+  matchingRulesVersion   String                   @map("matching_rules_version")
+  screeningInputSnapshot Json                     @map("screening_input_snapshot")
+  screenedAt             DateTime?                @map("screened_at")
+  staleAfter             DateTime?                @map("stale_after")
+  errorCategory          String?                  @map("error_category")
+  createdAt              DateTime                 @default(now()) @map("created_at")
+  updatedAt              DateTime                 @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, caseId])
+  @@index([firmId, status])
+  @@map("sanctions_screenings")
+}
+
+model SanctionsMatchCandidate {
+  id                  String                   @id @default(cuid())
+  firmId              String                   @map("firm_id")
+  screeningId         String                   @map("screening_id")
+  sourceUniqueId      String                   @map("source_unique_id")
+  targetType          String                   @map("target_type")
+  officialName        String                   @map("official_name")
+  aliases             Json?
+  nonLatinNames       Json?                    @map("non_latin_names")
+  regime              String?
+  designationSource   String?                  @map("designation_source")
+  sanctionsImposed    String?                  @map("sanctions_imposed")
+  designationDate     DateTime?                @map("designation_date")
+  dateOfBirth         String?                  @map("date_of_birth")
+  nationality         String?
+  addresses           Json?
+  statementOfReasons  String?                  @map("statement_of_reasons")
+  sourceUrl           String?                  @map("source_url")
+  snapshotDate        DateTime?                @map("snapshot_date")
+  status              SanctionsCandidateStatus @default(REVIEW_REQUIRED)
+  matchingFields      Json                     @map("matching_fields")
+  contradictoryFields Json                     @map("contradictory_fields")
+  missingFields       Json                     @map("missing_fields")
+  createdAt           DateTime                 @default(now()) @map("created_at")
+  updatedAt           DateTime                 @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, screeningId])
+  @@index([firmId, status])
+  @@map("sanctions_match_candidates")
+}
+
+// Append-only. A decision is never mutated; the history is the sequence of rows.
+model ComplianceDecision {
+  id                   String                    @id @default(cuid())
+  firmId               String                    @map("firm_id")
+  caseId               String                    @map("case_id")
+  subjectId            String?                   @map("subject_id")
+  screeningId          String?                   @map("screening_id")
+  candidateId          String?                   @map("candidate_id")
+  outcome              ComplianceDecisionOutcome
+  reason               String
+  reviewedById         String                    @map("reviewed_by_id")
+  policyVersionId      String?                   @map("policy_version_id")
+  matchingRulesVersion String?                   @map("matching_rules_version")
+  sourceSnapshotId     String?                   @map("source_snapshot_id")
+  auditRef             String?                   @map("audit_ref")
+  decidedAt            DateTime                  @default(now()) @map("decided_at")
+
+  @@index([firmId])
+  @@index([firmId, caseId])
+  @@index([firmId, candidateId])
+  @@map("compliance_decisions")
+}
+
+model ComplianceInformationRequest {
+  id            String                             @id @default(cuid())
+  firmId        String                             @map("firm_id")
+  caseId        String                             @map("case_id")
+  requestedById String                             @map("requested_by_id")
+  message       String
+  status        ComplianceInformationRequestStatus @default(OPEN)
+  respondedAt   DateTime?                          @map("responded_at")
+  createdAt     DateTime                           @default(now()) @map("created_at")
+  updatedAt     DateTime                           @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, caseId])
+  @@map("compliance_information_requests")
+}
+
+model OnboardingCase {
+  id               String               @id @default(cuid())
+  firmId           String               @map("firm_id")
+  contactId        String?              @map("contact_id")
+  enquiryReference String?              @map("enquiry_reference")
+  status           OnboardingCaseStatus @default(ACTION_REQUIRED)
+  currentStage     String               @map("current_stage")
+  assignedToId     String?              @map("assigned_to_id")
+  complianceCaseId String?              @map("compliance_case_id")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, status])
+  @@map("onboarding_cases")
+}
+
+model OnboardingTask {
+  id               String               @id @default(cuid())
+  firmId           String               @map("firm_id")
+  onboardingCaseId String               @map("onboarding_case_id")
+  key              String
+  label            String
+  status           OnboardingTaskStatus @default(PENDING)
+  providerCheckId  String?              @map("provider_check_id")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, onboardingCaseId])
+  @@map("onboarding_tasks")
+}
+
+// A reference to an external provider check. Stores NO provider secrets and NO
+// raw document content — only the opaque external reference and a status.
+model ProviderCheckReference {
+  id                String              @id @default(cuid())
+  firmId            String              @map("firm_id")
+  onboardingCaseId  String?             @map("onboarding_case_id")
+  caseId            String?             @map("case_id")
+  providerKey       String              @map("provider_key")
+  checkType         ComplianceCheckType @map("check_type")
+  externalReference String              @map("external_reference")
+  status            ProviderCheckStatus @default(REQUESTED)
+  requestedAt       DateTime?           @map("requested_at")
+  completedAt       DateTime?           @map("completed_at")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, onboardingCaseId])
+  @@index([firmId, status])
+  @@map("provider_check_references")
+}
+
+// Immutable policy versions. A new policy is a new row; existing rows never change.
+model CompliancePolicyVersion {
+  id            String   @id @default(cuid())
+  firmId        String   @map("firm_id")
+  key           String
+  version       Int
+  label         String
+  content       Json
+  effectiveFrom DateTime @map("effective_from")
+  createdById   String   @map("created_by_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@unique([firmId, key, version])
+  @@index([firmId])
+  @@index([firmId, key])
+  @@map("compliance_policy_versions")
 }
