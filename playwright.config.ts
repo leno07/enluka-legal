@@ -28,12 +28,12 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: /new-shell\.spec\.ts/,
+      testIgnore: /(new-shell|research)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PORT_OFF}` },
     },
     {
       name: "new-shell",
-      testMatch: /new-shell\.spec\.ts/,
+      testMatch: /(new-shell|research)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PORT_ON}` },
     },
   ],
@@ -60,6 +60,13 @@ export default defineConfig({
         FEATURE_DOCUMENT_WORKSPACE_V2: "on",
         FEATURE_DOCUMENT_VERSIONING: "on",
         FEATURE_DOCUMENT_SECURE_SHARING: "on",
+        // Milestone 3Q-R2A: enable the role workspaces + legal research surface so
+        // the research routes exist on the flag-ON server. Provider is fake; these
+        // flags never weaken auth (the edge middleware still protects /research).
+        FEATURE_ROLE_WORKSPACES_V2: "on",
+        FEATURE_LEGAL_RESEARCH_WORKSPACE: "on",
+        // AI provider stays fake in every e2e server.
+        AI_PROVIDER_MODE: "fake",
       },
     },
   ],
