@@ -1509,3 +1509,228 @@ model CompliancePolicyVersion {
   @@index([firmId, key])
   @@map("compliance_policy_versions")
 }
+
+// ============================================================
+// UK SANCTIONS INGESTION (Milestone 3O) — official reference data.
+//
+// The official sanctions dataset is PUBLIC reference data, so snapshot/entry
+// records are GLOBAL (no firmId): they are firm-independent official records, read
+// by every firm's screening. Firm-owned records (monitoring subscriptions,
+// screenings, decisions, holds) stay firm-scoped and reference these by id — a
+// firm referencing public reference data is not cross-firm leakage.
+//
+// Additive only. Invalid snapshots are never silently activated; the last known
+// good snapshot is retained. Official Unique IDs, multiple regimes, aliases and
+// non-Latin names are all preserved. NO confidential firm data lives here.
+// ============================================================
+
+enum SanctionsSnapshotStatus {
+  PENDING
+  VALIDATING
+  STAGED
+  ACTIVE
+  REJECTED
+  SUPERSEDED
+}
+
+enum SanctionsImportRunStatus {
+  STARTED
+  FETCHED
+  VALIDATED
+  PARSED
+  NORMALISED
+  DIFFED
+  STAGED
+  ACTIVATED
+  FAILED
+}
+
+enum SanctionsNameType {
+  OFFICIAL
+  ALIAS
+  WEAK_ALIAS
+  NON_LATIN
+}
+
+enum SanctionsIdentifierType {
+  PASSPORT
+  NATIONAL_ID
+  COMPANY_REGISTRATION
+  OTHER
+}
+
+enum ComplianceHoldType {
+  ONBOARDING_INCOMPLETE
+  SANCTIONS_REVIEW_REQUIRED
+  AML_REVIEW_REQUIRED
+  SOURCE_OF_FUNDS_REQUIRED
+  COMPLIANCE_ESCALATED
+}
+
+enum ComplianceHoldStatus {
+  ACTIVE
+  RELEASED
+}
+
+// GLOBAL official snapshot. Never silently activated when invalid.
+model SanctionsSourceSnapshot {
+  id                  String                  @id @default(cuid())
+  sourceKey           String                  @map("source_key")
+  sourceUrl           String                  @map("source_url")
+  retrievedAt         DateTime                @map("retrieved_at")
+  officialLastUpdated DateTime?               @map("official_last_updated")
+  checksum            String
+  contentType         String                  @map("content_type")
+  parserVersion       String                  @map("parser_version")
+  schemaVersion       String                  @map("schema_version")
+  recordCount         Int                     @map("record_count")
+  status              SanctionsSnapshotStatus @default(PENDING)
+  errorCategory       String?                 @map("error_category")
+  previousSnapshotId  String?                 @map("previous_snapshot_id")
+  activatedAt         DateTime?               @map("activated_at")
+  createdAt           DateTime                @default(now()) @map("created_at")
+
+  @@index([sourceKey, status])
+  @@index([status])
+  @@map("sanctions_source_snapshots")
+}
+
+model SanctionsEntry {
+  id                 String    @id @default(cuid())
+  snapshotId         String    @map("snapshot_id")
+  sourceUniqueId     String    @map("source_unique_id")
+  targetType         String    @map("target_type")
+  primaryName        String    @map("primary_name")
+  designationDate    DateTime? @map("designation_date")
+  datesOfBirth       Json?     @map("dates_of_birth")
+  nationalities      Json?
+  statementOfReasons String?   @map("statement_of_reasons")
+  sourceUrl          String?   @map("source_url")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  @@index([snapshotId])
+  @@index([snapshotId, sourceUniqueId])
+  @@map("sanctions_entries")
+}
+
+model SanctionsName {
+  id        String            @id @default(cuid())
+  entryId   String            @map("entry_id")
+  nameType  SanctionsNameType @map("name_type")
+  fullName  String            @map("full_name")
+  script    String?
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  @@index([entryId])
+  @@map("sanctions_names")
+}
+
+model SanctionsAddress {
+  id          String   @id @default(cuid())
+  entryId     String   @map("entry_id")
+  addressLine String   @map("address_line")
+  country     String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([entryId])
+  @@map("sanctions_addresses")
+}
+
+model SanctionsIdentifier {
+  id        String                  @id @default(cuid())
+  entryId   String                  @map("entry_id")
+  type      SanctionsIdentifierType
+  value     String
+  country   String?
+  createdAt DateTime                @default(now()) @map("created_at")
+
+  @@index([entryId])
+  @@map("sanctions_identifiers")
+}
+
+// An entry may be designated under multiple regimes; each is preserved separately.
+model SanctionsRegimeLink {
+  id                String   @id @default(cuid())
+  entryId           String   @map("entry_id")
+  regime            String
+  designationSource String?  @map("designation_source")
+  sanctionsImposed  String?  @map("sanctions_imposed")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@index([entryId])
+  @@map("sanctions_regime_links")
+}
+
+model SanctionsImportRun {
+  id            String                   @id @default(cuid())
+  sourceKey     String                   @map("source_key")
+  status        SanctionsImportRunStatus @default(STARTED)
+  snapshotId    String?                  @map("snapshot_id")
+  startedAt     DateTime                 @default(now()) @map("started_at")
+  finishedAt    DateTime?                @map("finished_at")
+  recordCount   Int?                     @map("record_count")
+  addedCount    Int?                     @map("added_count")
+  updatedCount  Int?                     @map("updated_count")
+  removedCount  Int?                     @map("removed_count")
+  errorCategory String?                  @map("error_category")
+  message       String?
+  createdAt     DateTime                 @default(now()) @map("created_at")
+
+  @@index([sourceKey, status])
+  @@map("sanctions_import_runs")
+}
+
+model SanctionsDatasetDiff {
+  id             String   @id @default(cuid())
+  fromSnapshotId String?  @map("from_snapshot_id")
+  toSnapshotId   String   @map("to_snapshot_id")
+  addedIds       Json     @map("added_ids")
+  updatedIds     Json     @map("updated_ids")
+  removedIds     Json     @map("removed_ids")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([toSnapshotId])
+  @@map("sanctions_dataset_diffs")
+}
+
+// FIRM-OWNED: which subjects a firm monitors against future snapshots.
+model SanctionsMonitoringSubscription {
+  id                      String   @id @default(cuid())
+  firmId                  String   @map("firm_id")
+  subjectId               String   @map("subject_id")
+  caseId                  String?  @map("case_id")
+  screeningInputSnapshot  Json     @map("screening_input_snapshot")
+  active                  Boolean  @default(true)
+  lastEvaluatedSnapshotId String?  @map("last_evaluated_snapshot_id")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, subjectId])
+  @@index([firmId, active])
+  @@map("sanctions_monitoring_subscriptions")
+}
+
+// FIRM-OWNED policy-controlled operational hold. Release requires a reviewer.
+model ComplianceHold {
+  id            String               @id @default(cuid())
+  firmId        String               @map("firm_id")
+  caseId        String?              @map("case_id")
+  matterId      String?              @map("matter_id")
+  type          ComplianceHoldType
+  status        ComplianceHoldStatus @default(ACTIVE)
+  reason        String
+  policyKey     String               @map("policy_key")
+  appliedById   String               @map("applied_by_id")
+  releasedById  String?              @map("released_by_id")
+  releaseReason String?              @map("release_reason")
+  appliedAt     DateTime             @default(now()) @map("applied_at")
+  releasedAt    DateTime?            @map("released_at")
+  createdAt     DateTime             @default(now()) @map("created_at")
+  updatedAt     DateTime             @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@index([firmId, matterId])
+  @@index([firmId, status])
+  @@map("compliance_holds")
+}
