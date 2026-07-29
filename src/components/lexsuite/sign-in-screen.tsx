@@ -143,10 +143,16 @@ export function SignInScreen() {
               />
             </label>
 
-            <label className="mt-5 block text-sm font-medium">
-              Password
+            {/* The label is associated by htmlFor so the input's accessible name is
+                exactly "Password" — the show/hide toggle is NOT inside the label,
+                so it does not pollute the field's accessible name (a11y). */}
+            <div className="mt-5">
+              <label htmlFor="signin-password" className="block text-sm font-medium">
+                Password
+              </label>
               <div className="relative">
                 <input
+                  id="signin-password"
                   type={show ? "text" : "password"}
                   autoComplete="current-password"
                   value={password}
@@ -163,7 +169,7 @@ export function SignInScreen() {
                   {show ? "Hide" : "Show"}
                 </button>
               </div>
-            </label>
+            </div>
 
             <div className="mt-4 flex items-center justify-between text-sm">
               <label className="flex items-center gap-2">

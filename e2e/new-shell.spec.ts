@@ -8,11 +8,15 @@ test("landing page renders the new hero and CTAs without error", async ({ page }
   const res = await page.goto("/");
   expect(res, "no response for /").not.toBeNull();
   expect(res!.status()).toBeLessThan(400);
-  await expect(
-    page.getByRole("heading", { name: /run every matter with clarity/i }),
-  ).toBeVisible();
+  // The hero uses an animated rotating word ("clarity"/"control"/…); assert the
+  // stable prefix so the test does not depend on animation timing. The rotating
+  // word keeps an accessible text equivalent, so the heading always has a name.
+  const heading = page.getByRole("heading", { name: /run every matter with/i });
+  await expect(heading).toBeVisible();
+  await expect(heading).not.toHaveText(/^\s*Run every matter with\s*\.?\s*$/i);
   await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: /request a demonstration/i })).toBeVisible();
+  // There are two "Request a demonstration" CTAs (hero + secondary); both are valid.
+  await expect(page.getByRole("link", { name: /request a demonstration/i }).first()).toBeVisible();
   await expect(page.getByText("Application error")).toHaveCount(0);
 });
 
@@ -101,7 +105,11 @@ test("a public share link with an invalid token shows a generic unavailable stat
   // /share is public (no auth). An invalid token must reveal nothing — just a
   // generic "unavailable" message, never a document name or matter detail.
   await page.goto("/share/document/this-token-does-not-exist");
-  await expect(page.getByRole("heading", { name: "This link is unavailable" })).toBeVisible();
+  // The page validates the token via a fetch; against the e2e placeholder database
+  // the connection takes a few seconds to fail before the component settles on the
+  // "unavailable" state. Wait for that terminal state (behaviour is correct; the
+  // fetch is simply slow under the placeholder DB) rather than racing a 5s default.
+  await expect(page.getByRole("heading", { name: "This link is unavailable" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("Application error")).toHaveCount(0);
 });
 
