@@ -43,7 +43,14 @@ export type FeatureFlagKey =
   | "client_ai_assistant"
   | "ai_review_centre"
   | "ai_contextual_assistant"
-  | "admin_ai_operations";
+  | "admin_ai_operations"
+  // Milestone 3N — compliance workspace and provider architecture.
+  | "compliance_workspace_v2"
+  | "client_onboarding_v2"
+  | "uk_sanctions_screening"
+  | "sanctions_ongoing_monitoring"
+  | "aml_provider_integration"
+  | "infotrack_ecos_integration";
 
 export interface FeatureFlagContext {
   firmId?: string;
@@ -316,6 +323,59 @@ const FLAG_REGISTRY: Record<FeatureFlagKey, FlagDefinition> = {
     clientSafe: true,
     parent: "private_matter_ai",
   },
+
+  // ----- Milestone 3N: compliance workspace and provider architecture -----
+  // All default OFF. The workspace and internal onboarding may be implemented with
+  // fixtures in 3N; every LIVE-provider flag stays OFF until a later milestone with
+  // its own authorisation. Flags never bypass security or human review.
+  compliance_workspace_v2: {
+    key: "compliance_workspace_v2",
+    description: "Compliance Officer workspace (fixtures in 3N). Requires role_workspaces_v2.",
+    envVar: "FEATURE_COMPLIANCE_WORKSPACE_V2",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "role_workspaces_v2",
+  },
+  client_onboarding_v2: {
+    key: "client_onboarding_v2",
+    description: "Client onboarding workflow (internal fixtures in 3N). Requires compliance_workspace_v2.",
+    envVar: "FEATURE_CLIENT_ONBOARDING_V2",
+    defaultEnabled: false,
+    clientSafe: true,
+    parent: "compliance_workspace_v2",
+  },
+  uk_sanctions_screening: {
+    key: "uk_sanctions_screening",
+    description: "LIVE UK sanctions screening. MUST stay OFF until 3O. Requires compliance_workspace_v2.",
+    envVar: "FEATURE_UK_SANCTIONS_SCREENING",
+    defaultEnabled: false,
+    clientSafe: false,
+    parent: "compliance_workspace_v2",
+  },
+  sanctions_ongoing_monitoring: {
+    key: "sanctions_ongoing_monitoring",
+    description: "LIVE ongoing sanctions monitoring. MUST stay OFF. Requires uk_sanctions_screening.",
+    envVar: "FEATURE_SANCTIONS_ONGOING_MONITORING",
+    defaultEnabled: false,
+    clientSafe: false,
+    parent: "uk_sanctions_screening",
+  },
+  aml_provider_integration: {
+    key: "aml_provider_integration",
+    description: "LIVE AML provider integration. MUST stay OFF. Requires client_onboarding_v2.",
+    envVar: "FEATURE_AML_PROVIDER_INTEGRATION",
+    defaultEnabled: false,
+    clientSafe: false,
+    parent: "client_onboarding_v2",
+  },
+  infotrack_ecos_integration: {
+    key: "infotrack_ecos_integration",
+    description: "LIVE InfoTrack eCOS onboarding integration. MUST stay OFF. Requires client_onboarding_v2.",
+    envVar: "FEATURE_INFOTRACK_ECOS_INTEGRATION",
+    defaultEnabled: false,
+    clientSafe: false,
+    parent: "client_onboarding_v2",
+  },
 };
 
 /**
@@ -452,6 +512,26 @@ export function isClientAiAssistantEnabled(context?: FeatureFlagContext): boolea
 
 export function isAiReviewCentreEnabled(context?: FeatureFlagContext): boolean {
   return isFeatureEnabled("ai_review_centre", context);
+}
+
+/**
+ * Milestone 3N compliance helpers. Parent gating is enforced inside
+ * `isFeatureEnabled` (the workspace requires role_workspaces_v2; onboarding and
+ * sanctions require the compliance workspace; the live-provider flags require
+ * their onboarding/sanctions parent). Every live-provider flag remains OFF in 3N.
+ * None of these weaken auth, RBAC, tenancy, audit or human review.
+ */
+export function isComplianceWorkspaceEnabled(context?: FeatureFlagContext): boolean {
+  return isFeatureEnabled("compliance_workspace_v2", context);
+}
+
+export function isClientOnboardingEnabled(context?: FeatureFlagContext): boolean {
+  return isFeatureEnabled("client_onboarding_v2", context);
+}
+
+/** LIVE UK sanctions screening. Fixtures are used in 3N regardless of this flag. */
+export function isLiveSanctionsScreeningEnabled(context?: FeatureFlagContext): boolean {
+  return isFeatureEnabled("uk_sanctions_screening", context);
 }
 
 /**

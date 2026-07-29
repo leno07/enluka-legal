@@ -45,6 +45,12 @@ const ENV: Record<FeatureFlagKey, string> = {
   ai_review_centre: "FEATURE_AI_REVIEW_CENTRE",
   ai_contextual_assistant: "FEATURE_AI_CONTEXTUAL_ASSISTANT",
   admin_ai_operations: "FEATURE_ADMIN_AI_OPERATIONS",
+  compliance_workspace_v2: "FEATURE_COMPLIANCE_WORKSPACE_V2",
+  client_onboarding_v2: "FEATURE_CLIENT_ONBOARDING_V2",
+  uk_sanctions_screening: "FEATURE_UK_SANCTIONS_SCREENING",
+  sanctions_ongoing_monitoring: "FEATURE_SANCTIONS_ONGOING_MONITORING",
+  aml_provider_integration: "FEATURE_AML_PROVIDER_INTEGRATION",
+  infotrack_ecos_integration: "FEATURE_INFOTRACK_ECOS_INTEGRATION",
 };
 
 const WORKSPACE_FLAGS_3M: FeatureFlagKey[] = [

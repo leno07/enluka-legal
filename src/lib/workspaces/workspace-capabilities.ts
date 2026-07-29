@@ -22,7 +22,9 @@ export type WorkspacePersona =
   | "SOLICITOR"
   | "PARALEGAL"
   | "CLIENT"
-  | "COMPLIANCE_OFFICER_READY";
+  // Milestone 3N: the compliance persona is now fully implemented (was
+  // COMPLIANCE_OFFICER_READY, a reserved placeholder, in 3M).
+  | "COMPLIANCE_OFFICER";
 
 /**
  * The complete, closed set of workspace capabilities. Grouped by concern in the
@@ -48,8 +50,19 @@ export type WorkspaceCapability =
   | "ai.prepare" // request LOW / MEDIUM AI preparation
   | "ai.reviewStandard" // approve LOW / MEDIUM AI outputs
   | "ai.reviewHighRisk" // approve HIGH-risk AI outputs (deadline / conflict / billing)
-  // Compliance (reserved for Milestone 3N; readiness only in 3M).
-  | "compliance.decisions" // make AML / conflict-clearance / sanctions decisions
+  // Compliance (Milestone 3N). `compliance.decisions` is the umbrella material
+  // authority; the granular capabilities below shape the Compliance Workspace.
+  | "compliance.decisions" // umbrella: make AML / conflict-clearance / sanctions decisions
+  | "compliance.viewCases"
+  | "compliance.reviewSanctions" // open and assess a sanctions candidate (never auto-clear)
+  | "compliance.requestInformation"
+  | "compliance.recordDecisions" // record a compliance decision (immutable history)
+  | "compliance.escalateMlro"
+  | "compliance.viewIdentityStatus"
+  | "compliance.viewPepStatus"
+  | "compliance.viewSourceOfFunds"
+  | "compliance.managePolicies"
+  | "compliance.viewAuditEvidence"
   // Client portal.
   | "client.portal"; // the restricted client projection only
 
@@ -98,11 +111,24 @@ const PERSONA_CAPABILITIES: Readonly<Record<WorkspacePersona, readonly Workspace
     "ai.reviewStandard",
   ],
   CLIENT: ["client.portal"],
-  // Architectural readiness only (s.18). The full compliance grant set is defined
-  // but NOT wired into a live workspace until Milestone 3N. It is listed here so
-  // capability tests can assert System Administrators never inherit it.
-  COMPLIANCE_OFFICER_READY: [
+  // Milestone 3N: the compliance officer's full grant set. It is deliberately a
+  // compliance-only authority: it does NOT include matter.confidentialContent,
+  // finance, legal-hold or high-risk-AI review. A compliance officer reviews
+  // compliance subjects, candidates and cases (firm-scoped), records immutable
+  // decisions and escalates to the MLRO; the AI may explain a candidate but never
+  // clears or confirms it.
+  COMPLIANCE_OFFICER: [
     "compliance.decisions",
+    "compliance.viewCases",
+    "compliance.reviewSanctions",
+    "compliance.requestInformation",
+    "compliance.recordDecisions",
+    "compliance.escalateMlro",
+    "compliance.viewIdentityStatus",
+    "compliance.viewPepStatus",
+    "compliance.viewSourceOfFunds",
+    "compliance.managePolicies",
+    "compliance.viewAuditEvidence",
     "platform.auditSearch",
     "ai.governanceOperations",
   ],
@@ -141,4 +167,7 @@ export const CONFIDENTIAL_OR_MATERIAL_CAPABILITIES: readonly WorkspaceCapability
   "finance.operations",
   "ai.reviewHighRisk",
   "compliance.decisions",
+  "compliance.reviewSanctions",
+  "compliance.recordDecisions",
+  "compliance.escalateMlro",
 ];

@@ -52,7 +52,7 @@ describe("AppShell role-aware workspace navigation (role_workspaces_v2)", () => 
     expect(screen.getByRole("link", { name: "Matters" })).toBeTruthy();
   });
 
-  it("shows the reserved Compliance group to a compliance-ready partner, disabled", () => {
+  it("shows the Compliance group to a compliance-ready partner with a live entry and reserved deeper items", () => {
     h.role = "PARTNER";
     render(
       <AppShell>
@@ -60,8 +60,9 @@ describe("AppShell role-aware workspace navigation (role_workspaces_v2)", () => 
       </AppShell>,
     );
     expect(screen.getByText("Compliance")).toBeTruthy();
-    // Reserved items are not links.
-    expect(screen.queryByRole("link", { name: "Compliance Overview" })).toBeNull();
+    // 3N: the overview is now a live entry point to the compliance workspace.
+    expect(screen.getByRole("link", { name: "Compliance Overview" })).toBeTruthy();
+    // Deeper live-provider areas remain reserved ("Soon").
     expect(screen.getAllByText("Soon").length).toBeGreaterThan(0);
   });
 });

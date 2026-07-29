@@ -93,11 +93,11 @@ describe("capability boundaries by persona", () => {
     expect(personaHasCapability("SOLICITOR", "firm.operations")).toBe(false);
   });
 
-  it("compliance.decisions is held ONLY by the reserved compliance persona", () => {
+  it("compliance.decisions is held ONLY by the compliance persona", () => {
     for (const persona of ["SYSTEM_ADMIN", "PRACTICE_ADMIN", "SOLICITOR", "PARALEGAL", "CLIENT"] as WorkspacePersona[]) {
       expect(personaHasCapability(persona, "compliance.decisions")).toBe(false);
     }
-    expect(personaHasCapability("COMPLIANCE_OFFICER_READY", "compliance.decisions")).toBe(true);
+    expect(personaHasCapability("COMPLIANCE_OFFICER", "compliance.decisions")).toBe(true);
   });
 });
 

@@ -143,11 +143,46 @@ export const RESERVED_COMPLIANCE_NAV: WorkspaceNavGroup = {
   id: "compliance",
   label: "Compliance",
   items: [
-    { label: "Compliance Overview", href: "/compliance", description: "Coming in a later milestone", capability: "compliance.decisions", status: "reserved" },
-    { label: "Onboarding Reviews", href: "/compliance/onboarding", description: "Coming in a later milestone", capability: "compliance.decisions", status: "reserved" },
-    { label: "Sanctions and PEP", href: "/compliance/screening", description: "Coming in a later milestone", capability: "compliance.decisions", status: "reserved" },
+    // Milestone 3N: the compliance workspace now exists (fixtures), so a
+    // compliance-ready user gets a live entry point from their primary workspace.
+    // Deeper areas remain reserved for later parts / live-provider milestones.
+    { label: "Compliance Overview", href: "/compliance", description: "Enter the compliance workspace", capability: "compliance.viewCases", status: "live" },
+    { label: "Ongoing Monitoring", href: "/compliance/monitoring", description: "Coming in a later milestone", capability: "compliance.reviewSanctions", status: "reserved" },
+    { label: "Live Screening", href: "/compliance/screening", description: "Coming in a later milestone", capability: "compliance.reviewSanctions", status: "reserved" },
   ],
 };
+
+/**
+ * Compliance Officer navigation (Milestone 3N, s.5). The overview and sanctions
+ * review are delivered with fixtures in 3N; the remaining areas are planned. Live
+ * sanctions/AML/onboarding data is never connected in this milestone.
+ */
+const COMPLIANCE_OFFICER_NAV: readonly WorkspaceNavGroup[] = [
+  {
+    id: "compliance-main",
+    label: "Compliance",
+    items: [
+      { label: "Compliance Overview", href: "/compliance", description: "Cases and screenings needing attention", capability: "compliance.viewCases", status: "live" },
+      { label: "New Client Onboarding", href: "/compliance/onboarding", description: "Onboarding cases and tasks", capability: "compliance.viewCases", status: "live" },
+      { label: "Sanctions Review", href: "/compliance/sanctions", description: "Review potential sanctions matches", capability: "compliance.reviewSanctions", status: "live" },
+      { label: "PEP Review", href: "/compliance/pep", description: "Politically exposed person review", capability: "compliance.viewPepStatus", status: "planned" },
+      { label: "AML and Identity Checks", href: "/compliance/identity", description: "Identity and AML status", capability: "compliance.viewIdentityStatus", status: "planned" },
+      { label: "Source of Funds and Wealth", href: "/compliance/source-of-funds", description: "Source of funds and wealth", capability: "compliance.viewSourceOfFunds", status: "planned" },
+    ],
+  },
+  {
+    id: "compliance-monitoring",
+    label: "Monitoring and governance",
+    items: [
+      { label: "Ongoing Monitoring", href: "/compliance/monitoring", description: "Continued screening", capability: "compliance.reviewSanctions", status: "planned" },
+      { label: "Expiring Evidence", href: "/compliance/evidence", description: "Evidence needing refresh", capability: "compliance.viewCases", status: "planned" },
+      { label: "Compliance Incidents", href: "/compliance/incidents", description: "Recorded incidents", capability: "compliance.viewAuditEvidence", status: "planned" },
+      { label: "Provider Health", href: "/compliance/providers", description: "Integration health", capability: "compliance.viewCases", status: "planned" },
+      { label: "Policies and Configuration", href: "/compliance/policies", description: "Compliance policy versions", capability: "compliance.managePolicies", status: "planned" },
+      { label: "Audit Evidence", href: "/compliance/audit", description: "Compliance audit trail", capability: "compliance.viewAuditEvidence", status: "planned" },
+    ],
+  },
+];
 
 const NAV_BY_PERSONA: Readonly<Record<WorkspacePersona, readonly WorkspaceNavGroup[]>> = {
   SYSTEM_ADMIN: SYSTEM_ADMIN_NAV,
@@ -155,8 +190,8 @@ const NAV_BY_PERSONA: Readonly<Record<WorkspacePersona, readonly WorkspaceNavGro
   SOLICITOR: SOLICITOR_NAV,
   PARALEGAL: PARALEGAL_NAV,
   CLIENT: CLIENT_NAV,
-  // The readiness persona has no live navigation of its own in 3M.
-  COMPLIANCE_OFFICER_READY: [],
+  // Milestone 3N: the compliance officer's own workspace navigation.
+  COMPLIANCE_OFFICER: COMPLIANCE_OFFICER_NAV,
 };
 
 /**
